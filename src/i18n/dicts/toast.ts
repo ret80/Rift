@@ -19,6 +19,7 @@ export const ru = {
   vortex: "НОВАЯ ЦЕЛЬ: ВИХРЬ",
   hivemother: "НОВАЯ ЦЕЛЬ: МАТЬ-УЛЕЙ",
   tractor: "НОВАЯ ЦЕЛЬ: ТЯГАЧ",
+  unlocked: "РАЗБЛОКИРОВАНО: {name}",
 };
 
 export const en: typeof ru = {
@@ -38,4 +39,5 @@ export const en: typeof ru = {
   vortex: "NEW TARGET: VORTEX",
   hivemother: "NEW TARGET: HIVE MOTHER",
   tractor: "NEW TARGET: TRACTOR",
+  unlocked: "UNLOCKED: {name}",
 };

@@ -44,6 +44,9 @@ export interface PersistentSettings {
   /** Отладочные бесконечные кредиты. */
   debugInfiniteCredits: boolean;
   setDebugInfiniteCredits: (v: boolean) => void;
+  /** Кнопка отключения огня на тестовом уровне. */
+  debugFireToggle: boolean;
+  setDebugFireToggle: (v: boolean) => void;
   enabledEnemies: EnemyKind[];
   setEnabledEnemies: React.Dispatch<React.SetStateAction<EnemyKind[]>>;
   enabledPickups: PickupKind[];
@@ -98,6 +101,10 @@ export function usePersistentSettings(): PersistentSettings {
     STORAGE_KEYS.debugInfiniteCredits,
     false
   );
+  const [debugFireToggle, setDebugFireToggle] = usePersistedState(
+    STORAGE_KEYS.debugFireToggle,
+    false
+  );
   const [enabledEnemies, setEnabledEnemies] = usePersistedState<EnemyKind[]>(
     STORAGE_KEYS.debugEnemies,
     [
@@ -138,6 +145,7 @@ export function usePersistentSettings(): PersistentSettings {
     tuning, setTuning,
     debugInfiniteParts, setDebugInfiniteParts,
     debugInfiniteCredits, setDebugInfiniteCredits,
+    debugFireToggle, setDebugFireToggle,
     enabledEnemies, setEnabledEnemies,
     enabledPickups, setEnabledPickups,
   };

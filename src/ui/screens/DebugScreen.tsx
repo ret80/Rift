@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import GameButton from "../components/GameButton";
 import ScreenHeader from "../components/ScreenHeader";
 import { useT, type TKey } from "../../i18n";
-import { ALL_ENEMY_KINDS, EnemyKind } from "../../game/balance/enemies";
+import { ENEMY_KINDS, EnemyKind } from "../../game/balance/enemies";
 import { PICKUP_CATALOG, estimateRunParts } from "../../game/balance";
 import type { PickupKind } from "../../game/balance";
 import type { PhysicsEngineId } from "../../game/physics";
@@ -119,11 +119,14 @@ function EnemyToggle(props: EnemyToggleProps) {
 function EnemyDropdown(props: {
   enabledEnemies: EnemyKind[];
   onToggleEnemy: (kind: EnemyKind) => void;
+  onSelectAll: () => void;
+  onClearAll: () => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   // Список берётся из enum: новый вид врага появляется в отладке сам.
-  const allKinds = ALL_ENEMY_KINDS;
+  // Мины в нём нет: это боеприпас минёра, а не отдельный враг.
+  const allKinds = ENEMY_KINDS;
   const enabledCount = allKinds.filter((k) => props.enabledEnemies.includes(k)).length;
 
   return (
@@ -149,16 +152,40 @@ function EnemyDropdown(props: {
         </div>
       </button>
       {open && (
-        <div className="mt-3 flex flex-col gap-1">
-          {allKinds.map((kind) => (
-            <EnemyToggle
-              key={kind}
-              kind={kind}
-              enabled={props.enabledEnemies.includes(kind)}
-              onToggle={props.onToggleEnemy}
-            />
-          ))}
-        </div>
+        <>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={props.onSelectAll}
+              className={
+                "flex-1 border border-[#7dff9e]/25 px-2 py-1 font-mono text-[9px] " +
+                "tracking-[0.12em] text-[#b0d8c0] transition-colors hover:border-[#7dff9e]/60"
+              }
+            >
+              {t("debug.selectAll")}
+            </button>
+            <button
+              type="button"
+              onClick={props.onClearAll}
+              className={
+                "flex-1 border border-[#7dff9e]/25 px-2 py-1 font-mono text-[9px] " +
+                "tracking-[0.12em] text-[#b0d8c0] transition-colors hover:border-[#7dff9e]/60"
+              }
+            >
+              {t("debug.clearAll")}
+            </button>
+          </div>
+          <div className="mt-2 flex flex-col gap-1">
+            {allKinds.map((kind) => (
+              <EnemyToggle
+                key={kind}
+                kind={kind}
+                enabled={props.enabledEnemies.includes(kind)}
+                onToggle={props.onToggleEnemy}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -363,6 +390,10 @@ export default function DebugScreen(props: {
   onResetTestProfile: () => void;
   physicsEngine: PhysicsEngineId;
   onPhysicsEngineChange: (v: PhysicsEngineId) => void;
+  /** Включить все виды врагов (мина не входит: это боеприпас). */
+  onSelectAllEnemies: () => void;
+  /** Снять выделение со всех врагов. */
+  onClearAllEnemies: () => void;
   enabledEnemies: EnemyKind[];
   onToggleEnemy: (kind: EnemyKind) => void;
   enabledPickups: PickupKind[];
@@ -371,6 +402,9 @@ export default function DebugScreen(props: {
   onTestLevel: () => void;
   /** Взведена ли запись следующего тестового уровня. */
   recordingArmed: boolean;
+  /** Показывать на тестовом уровне кнопку отключения огня. */
+  fireToggle: boolean;
+  onToggleFireToggle: () => void;
   /** Есть ли готовая запись теста для выгрузки. */
   recordingReady: boolean;
   /** Включить запись следующего теста. */
@@ -488,6 +522,15 @@ export default function DebugScreen(props: {
             <div className="mt-1 font-mono text-[10px] tracking-[0.04em] text-[#5f8f70]">
               {t("debug.waveDesc")}
             </div>
+          </div>
+
+          <div className="mt-4">
+            <DevToggle
+              label={t("debug.fireToggle")}
+              desc={t("debug.fireToggleDesc")}
+              on={props.fireToggle}
+              onClick={props.onToggleFireToggle}
+            />
           </div>
 
           {/* Запись тестового уровня для симулятора. */}
@@ -623,6 +666,8 @@ export default function DebugScreen(props: {
           <EnemyDropdown
             enabledEnemies={props.enabledEnemies}
             onToggleEnemy={props.onToggleEnemy}
+            onSelectAll={props.onSelectAllEnemies}
+            onClearAll={props.onClearAllEnemies}
           />
 
           <PickupDropdown

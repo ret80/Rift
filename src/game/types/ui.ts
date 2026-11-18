@@ -46,6 +46,8 @@ export interface HudData {
   outsideZone: boolean;
   /** Выбранный уровень угрозы (0 — обычная сложность). */
   threatLevel: number;
+  /** Идёт тестовый уровень из меню разработчика. */
+  testMode: boolean;
 }
 
 /* ============================== Banners / Toasts / Countdown ============================== */

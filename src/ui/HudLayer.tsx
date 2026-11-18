@@ -29,6 +29,11 @@ export function HudLayer(props: {
   onToggleRecord: () => void;
   /** Сменить приказ рою дронов (во время боя, без паузы). */
   onSetDroneOrder?: (order: DroneOrder) => void;
+  /** Показывать кнопку отключения огня (отладка, только тестовый уровень). */
+  fireToggleEnabled: boolean;
+  /** Огонь игрока включён. */
+  fireOn: boolean;
+  onToggleFire: () => void;
 }) {
   const t = useT();
   const data = useHudData(props.store);
@@ -245,6 +250,32 @@ export function HudLayer(props: {
           style={{ top: "calc(env(safe-area-inset-top) + 132px)" }}
         >
           ● {data.recording === "armed" ? t("hud.recArmed") : t("hud.recActive")}
+        </div>
+      )}
+
+      {/* отладка: кнопка огня только на тестовом уровне */}
+      {props.fireToggleEnabled && data?.testMode && (
+        <div
+          className="pointer-events-auto absolute right-2 sm:right-4"
+          style={{ top: "calc(env(safe-area-inset-top) + 180px)" }}
+        >
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              props.onToggleFire();
+            }}
+            aria-pressed={!props.fireOn}
+            className={
+              "border px-3 py-1.5 font-mono text-[9px] tracking-[0.16em] transition-colors " +
+              (props.fireOn
+                ? "border-[#7dff9e]/40 bg-[#07130c]/80 text-[#7dff9e]"
+                : "border-[#ff3b52]/60 bg-[#1a0509]/85 text-[#ff8a96]")
+            }
+          >
+            {props.fireOn ? t("hud.fireOn") : t("hud.fireOff")}
+          </button>
         </div>
       )}
 

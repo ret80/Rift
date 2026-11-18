@@ -8,7 +8,7 @@ export const ru = {
     "Корабль выбирается до забега и не меняется внутри него. Характеристики постоянные: " +
     "корпус и скорость — база для прокачки мастерской, слоты — потолок арсенала и дронов.",
   hull: "КОРПУС",
-  speed: "СКОРОСТЬ",
+  speed: "СКОРОСТЬ, М/С",
   weaponSlots: "СЛОТЫ ОРУЖИЯ",
   droneSlots: "СЛОТЫ ДРОНОВ",
   startingWeapons: "НА СТАРТЕ",
@@ -37,7 +37,7 @@ export const en: typeof ru = {
     "The ship is chosen before a run and stays fixed during it. Its stats are permanent: hull " +
     "and speed are the base for workshop upgrades, slots cap the armory and drones.",
   hull: "HULL",
-  speed: "SPEED",
+  speed: "SPEED, M/S",
   weaponSlots: "WEAPON SLOTS",
   droneSlots: "DRONE SLOTS",
   startingWeapons: "STARTING",

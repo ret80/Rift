@@ -210,6 +210,11 @@ export class WeaponManager extends PhasedSystem {
     this.targeting.setManualFiring(firing);
   }
 
+  /** Отключить огонь игрока целиком (отладочная кнопка теста). */
+  setFireSuppressed(on: boolean): void {
+    this.targeting.setFireSuppressed(on);
+  }
+
   /** Передать оружию цель, взятую игроком в лок. */
   setLockedTarget(target: EnemyRef | null): void {
     this.targeting.setLocked(target);

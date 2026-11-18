@@ -90,6 +90,11 @@ export class Game {
     this.ctx.testMode = on;
   }
 
+  /** Отладочная кнопка тестового уровня: разрешить или запретить огонь игрока. */
+  setPlayerFireEnabled(on: boolean): void {
+    this.ctx.world.setPlayerFireEnabled(on);
+  }
+
   /** Одиночный тест уровня из меню отладки. */
   startTestLevel(wave: number, enemies: EnemyKind[]): void {
     this.ctx.startTestLevel(wave, enemies);

@@ -39,6 +39,8 @@ export default function App() {
 
   const settings = usePersistentSettings();
   const [best, setBest] = useState(0);
+  /** Огонь игрока на тестовом уровне: сбрасывается в «включён» на входе. */
+  const [testFireOn, setTestFireOn] = useState(true);
   const [isGamepadConnected, setIsGamepadConnected] = useState(false);
 
   /* Touch detection (runtime only, not persisted) */
@@ -207,6 +209,13 @@ export default function App() {
   }, [screen, paused]);
   gamepadCancelRef.current = gamepadCancel;
 
+  /* Вход в игру (обычную или тестовую) всегда возвращает огонь. */
+  useEffect(() => {
+    if (screen !== "game") return;
+    setTestFireOn(true);
+    gameRef.current?.setPlayerFireEnabled(true);
+  }, [screen, gameRef]);
+
   /* Gamepad connection state */
   useEffect(() => {
     const game = gameRef.current;
@@ -241,6 +250,14 @@ export default function App() {
           recordEnabled={urlRecord}
           onToggleRecord={actions.toggleRecording}
           onSetDroneOrder={actions.setDroneOrder}
+          fireToggleEnabled={settings.debugFireToggle}
+          fireOn={testFireOn}
+          onToggleFire={() => {
+            setTestFireOn((on) => {
+              gameRef.current?.setPlayerFireEnabled(!on);
+              return !on;
+            });
+          }}
         />
       )}
 

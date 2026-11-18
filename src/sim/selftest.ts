@@ -72,6 +72,7 @@ import {
 } from "../game/meta/legacy";
 import { LegacySystem } from "../game/meta/LegacySystem";
 import { UnlockSystem } from "../game/meta/UnlockSystem";
+import { Targeting } from "../game/weapons/Targeting";
 import { DRONE_ROLES, droneShotDamage } from "../game/drones/Drone";
 import { ShieldSystem } from "../game/ecs/systems/ShieldSystem";
 import { UpgradeSystem } from "../game/systems/UpgradeSystem";
@@ -1673,6 +1674,16 @@ check("Достижения: оружие и дроны открываются �
   expect(early.isDroneUnlocked("striker"), "штурмовик с 6-й волны");
   expect(!early.isDroneUnlocked("sentry"), "часовой закрыт без убийств");
 
+  // Живая разблокировка: волна засчитывается сразу, без смерти игрока.
+  const live = new UnlockSystem({ bestWave: 8, kills: 300, bossKills: 0 });
+  const gained = live.refresh({ bestWave: 12, kills: 300, bossKills: 0 });
+  expect(
+    gained.some((a) => a.reward.kind === "weapon" && a.reward.id === "laser"),
+    "лазер не открылся на 12-й волне",
+  );
+  expectEqual(live.refresh({ bestWave: 12, kills: 300, bossKills: 0 }).length, 0,
+    "награда выдана дважды");
+
   const late = new UnlockSystem({ bestWave: 30, kills: 1200, bossKills: 5 });
   expect(
     late.isWeaponUnlocked("devourer") &&
@@ -1689,6 +1700,18 @@ check("Достижения: оружие и дроны открываются �
   expect(!upgrades.purchaseWeapon("missile"), "закрытое оружие куплено");
   upgrades.setUnlockedWeapons(null);
   expect(upgrades.purchaseWeapon("missile"), "открытое оружие не куплено");
+});
+
+check("Отладка: подавление огня гасит и автоцель, и ручной огонь", () => {
+  const targeting = new Targeting(420);
+  targeting.setManualFiring(true);
+  targeting.setManualAltFiring(true);
+  expect(targeting.firing && targeting.altFiring, "огонь не включился");
+  targeting.setFireSuppressed(true);
+  expect(!targeting.firing, "автоогонь не подавлен");
+  expect(!targeting.altFiring, "альтернативный огонь не подавлен");
+  targeting.setFireSuppressed(false);
+  expect(targeting.firing, "огонь не вернулся");
 });
 
 check("Альтернативный огонь: интент агента и залп пушки", () => {

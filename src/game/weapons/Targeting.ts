@@ -29,6 +29,8 @@ export class Targeting {
   private manualFiring = false;
   /** Игрок запросил альтернативный огонь (правая кнопка). */
   private manualAltFiring = false;
+  /** Отладка: огонь полностью выключен, даже при живой автоцели. */
+  private suppressed = false;
   /** Текущая автоцель. */
   private target: EnemyRef | null = null;
   /** Угол до автоцели. */
@@ -57,6 +59,11 @@ export class Targeting {
   /** Сообщить, что игрок держит альтернативный огонь. */
   setManualAltFiring(altFiring: boolean): void {
     this.manualAltFiring = altFiring;
+  }
+
+  /** Отключить огонь целиком (отладочная кнопка тестового уровня). */
+  setFireSuppressed(on: boolean): void {
+    this.suppressed = on;
   }
 
   /** Подключить проверку зоны глушилки. */
@@ -149,12 +156,13 @@ export class Targeting {
 
   /** Оружие стреляет: есть цель (враг или якорь) либо игрок держит огонь. */
   get firing(): boolean {
+    if (this.suppressed) return false;
     return this.target !== null || this.anchorAngle !== null || this.manualFiring || this.manualAltFiring;
   }
 
   /** Игрок держит альтернативный огонь. */
   get altFiring(): boolean {
-    return this.manualAltFiring;
+    return !this.suppressed && this.manualAltFiring;
   }
 
   /** Текущая автоцель (null — цели нет). */

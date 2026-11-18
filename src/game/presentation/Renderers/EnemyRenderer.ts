@@ -358,15 +358,18 @@ export function renderEnemies(
             rgba(base, 0.35),
           );
         } else if (e.mode >= 2) {
-          // Захват: два луча, сходящихся на камне перед корпусом.
-          const gx = -sin * 8;
-          const gy = cos * 8;
+          // Захват: лучи расходятся от корпуса и охватывают камень с боков —
+          // камень висит по центру, а лучи держат его как клешни.
+          const gx = -sin * 7;
+          const gy = cos * 7;
+          const reach = TRACTOR_TOW_DIST + 22;
+          const spread = 26;
           for (const side of [1, -1]) {
             R.pushLine(
               e.x + gx * side,
               e.y + gy * side,
-              e.x + cos * (TRACTOR_TOW_DIST + 22) + gx * side * 0.4,
-              e.y + sin * (TRACTOR_TOW_DIST + 22) + gy * side * 0.4,
+              e.x + cos * reach + gx * side * spread,
+              e.y + sin * reach + gy * side * spread,
               rgba(base, 0.9),
             );
           }

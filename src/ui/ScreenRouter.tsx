@@ -127,6 +127,10 @@ export function ScreenRouter(props: ScreenRouterProps) {
           onPhysicsEngineChange={actions.changePhysicsEngine}
           enabledEnemies={settings.enabledEnemies}
           onToggleEnemy={actions.toggleEnemy}
+          onSelectAllEnemies={actions.selectAllEnemies}
+          onClearAllEnemies={actions.clearAllEnemies}
+          fireToggle={settings.debugFireToggle}
+          onToggleFireToggle={actions.toggleDebugFireToggle}
           enabledPickups={settings.enabledPickups}
           onTogglePickup={actions.togglePickup}
           onToggleFps={actions.toggleDebugFps}

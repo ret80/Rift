@@ -19,6 +19,7 @@ import { pickDoctrineOptions, type DoctrineOffer } from "../meta/doctrines";
 import { pickLegacyArtifact, type LegacyAward } from "../meta/legacy";
 import { LegacySystem } from "../meta/LegacySystem";
 import { UnlockSystem } from "../meta/UnlockSystem";
+import type { Achievement, AchievementProgress } from "../meta/achievements";
 import { recordCareerRun } from "../meta/PlayerStats";
 import { AscensionSystem } from "../meta/AscensionSystem";
 import { mergeMetaBonuses, type MetaBonuses } from "../meta/types";
@@ -79,7 +80,7 @@ import { WaveOrchestrator } from "../waves/WaveOrchestrator";
 import { ZoneSystem } from "../ecs/systems/ZoneSystem";
 import { anchorCountFor, waveTypeFor } from "../waves/WaveStateMachine";
 import { saveBestWave } from "../upgrades";
-import { t } from "../../i18n";
+import { t, type TKey } from "../../i18n";
 import type { PlayerSnapshot, WeaponId } from "../weapons/Weapon";
 import { WEAPON_CATALOG } from "../weapons/WeaponCatalog";
 import type { DroneId } from "../drones/Drone";
@@ -112,6 +113,15 @@ import type { WorldFrame } from "./WorldFrame";
 const FAST_CLEAR_SECONDS = 60;
 /** Бонус деталей за волну, на которой сняты все якоря. */
 const ANCHOR_CLEAR_PARTS_MULT = 1.4;
+
+/** Подпись разблокированной награды для тоста. */
+function unlockName(achievement: Achievement): string {
+  const reward = achievement.reward;
+  const key = reward.kind === "weapon"
+    ? `upgrade.weapon.${reward.id}`
+    : `upgrade.drone.${reward.id}`;
+  return t(key as TKey);
+}
 
 /** Накопительная статистика забега для формулы кредитов. */
 interface RunStats {
@@ -275,6 +285,14 @@ export class GameWorld {
   private legacyAwarded = false;
   /** Открытые достижениями оружие и дроны. */
   private unlocks: UnlockSystem;
+  /**
+   * Карьерный прогресс на старте забега: база для живых разблокировок.
+   * Текущий забег прибавляется к ней, не записываясь в хранилище раньше
+   * времени — итог забега всё равно сохраняется при смерти или выходе.
+   */
+  private unlockBase: AchievementProgress = { bestWave: 1, kills: 0, bossKills: 0 };
+  /** Огонь игрока разрешён (отладочная кнопка тестового уровня). */
+  private playerFireEnabled = true;
   /** Выбранный уровень угрозы (асценсия). */
   private ascension: AscensionSystem;
   /** Набор Асценсии из записи/сценария: переживает перезагрузку забега. */
@@ -336,6 +354,7 @@ export class GameWorld {
       ? new AscensionSystem(this.ascensionOverride)
       : AscensionSystem.load(this.ports.storage);
     this.unlocks = UnlockSystem.load(this.ports.storage);
+    this.unlockBase = this.unlocks.progressSnapshot;
     this.upgradeSystem.setMetaBonuses(this.activeMetaBonuses());
     this.applyUnlocks();
     this.upgradeSystem.partsWallet.setInfinite(loadInfiniteParts(this.ports.storage));
@@ -437,6 +456,9 @@ export class GameWorld {
         onWaveAdvanced: () => {
           const nextWave = this.waveOrchestrator.wave;
           this.ecs.setEnemyWave(nextWave);
+          // Волна уже засчитана: достижение «дойти до N-й» открывается здесь,
+          // а не после смерти.
+          this.syncUnlocks();
           // Первая зачищенная волна платит артефактом Наследия: карточка
           // висит между концом волны и отсчётом следующей.
           if (this.awardLegacy(nextWave - 1)) return;
@@ -746,9 +768,11 @@ export class GameWorld {
     this.allyDroneSystem.setLockedTarget(this.lockOn.currentId);
 
     // Управление применяется до тика систем, иначе оно попадёт в следующий тик.
+    // Отладочная кнопка тестового уровня гасит только огонь игрока.
     this.weaponManager.setManualAim(this.controls.aimAngle);
     this.weaponManager.setManualFiring(this.controls.firing);
     this.weaponManager.setManualAltFiring(this.controls.altFiring);
+    this.weaponManager.setFireSuppressed(!this.playerFireEnabled);
 
     // В dying/over игровые системы не тикают, чтобы не оставлять «сиротские» пули.
     if (!this.fsm.is("dying", "over")) {
@@ -831,6 +855,8 @@ export class GameWorld {
       ? new AscensionSystem(this.ascensionOverride)
       : AscensionSystem.load(this.ports.storage);
     this.unlocks = UnlockSystem.load(this.ports.storage);
+    this.unlockBase = this.unlocks.progressSnapshot;
+    this.playerFireEnabled = true;
     // Корабль — постоянный выбор ангара; seed сценария/реплея главнее.
     this.upgradeSystem.setShip(this.runSeed?.shipId ?? loadSelectedShip(this.ports.storage));
     this.upgradeSystem.setMetaBonuses(this.activeMetaBonuses());
@@ -1024,6 +1050,38 @@ export class GameWorld {
   setDebugUnlocks(on: boolean): void {
     this.debugUnlocksAll = on;
     this.applyUnlocks();
+  }
+
+  /**
+   * Проверить достижения по ходу забега и открыть награды сразу.
+   *
+   * Прогресс = карьера на старте забега + текущие убийства, боссы и волна.
+   * Новая награда сразу попадает в арсенал и показывается тостом, поэтому
+   * игроку не нужно умирать, чтобы получить открытое оружие или дрона.
+   */
+  private syncUnlocks(): void {
+    // Тестовый режим и отладочное «открыто всё» не должны выдавать награды.
+    if (this.testMode || this.debugUnlocksAll || !this.runActive) return;
+
+    const score = this.scoringSystem.getState();
+    const gained = this.unlocks.refresh({
+      bestWave: Math.max(this.unlockBase.bestWave, this.waveOrchestrator.wave),
+      kills: this.unlockBase.kills + score.killed,
+      bossKills: this.unlockBase.bossKills + this.bossKills,
+    });
+    if (gained.length === 0) return;
+
+    this.applyUnlocks();
+    this.ports.hooks.onToast({
+      text: t("toast.unlocked", { name: gained.map(unlockName).join(" · ") }),
+      color: "#7dff9e",
+    });
+  }
+
+  /** Отладка: разрешить или запретить огонь игрока на тестовом уровне. */
+  setPlayerFireEnabled(on: boolean): void {
+    this.playerFireEnabled = on;
+    this.weaponManager.setFireSuppressed(!on);
   }
 
   /** Открыт ли вид оружия достижением (в отладочном режиме — всегда). */
@@ -1638,6 +1696,8 @@ export class GameWorld {
         if (event.payload.kind === EnemyKind.Mine) {
           this.detonateMine(event.payload.x, event.payload.y);
         }
+        // Достижение проверяется сразу: разблокировка не должна ждать смерти.
+        this.syncUnlocks();
         this.waveFlowSystem.checkWaveClear();
         if (this.waveOrchestrator.waveState === "cleared") {
           this.ports.audio.setCombat(false);

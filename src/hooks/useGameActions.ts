@@ -14,7 +14,7 @@ import type { PersistencePort } from "../game/core/PersistencePort";
 import type { PersistentSettings } from "./usePersistentSettings";
 import type { AppAction, Screen } from "../ui/appState";
 import type { PickupKind } from "../game/balance";
-import type { EnemyKind } from "../game/balance/enemies";
+import { ENEMY_KINDS, type EnemyKind } from "../game/balance/enemies";
 import { ALL_PICKUP_KINDS } from "../game/balance/drops";
 import type { MenuTrackId, CombatTrackId } from "../game/audio/tracks";
 import type { PhysicsEngineId } from "../game/physics";
@@ -67,11 +67,16 @@ export interface GameActions {
   openMeta(): void;
   closeMeta(): void;
   toggleEnemy(kind: EnemyKind): void;
+  /** Включить всех врагов (мина — боеприпас, в список не входит). */
+  selectAllEnemies(): void;
+  /** Снять всех врагов. */
+  clearAllEnemies(): void;
   togglePickup(kind: PickupKind): void;
   toggleDebugFps(): void;
   toggleDebugGod(): void;
   toggleDebugInfiniteParts(): void;
   toggleDebugInfiniteCredits(): void;
+  toggleDebugFireToggle(): void;
   changeDebugWave(n: number): void;
   /** Отладочная скорость игрока в процентах (−50…+50), только тестовые уровни. */
   changeDebugTuning(next: DebugTuning): void;
@@ -151,6 +156,7 @@ export function useGameActions(options: GameActionsOptions): GameActions {
     // Обычный забег всегда идёт на базовом профиле: выбор в отладке
     // не должен влиять на рекорды.
     game.setParamProfile("default");
+    game.setPlayerFireEnabled(true);
     resetOverlays();
     dispatch({ type: "SET_SCREEN", screen: "game" });
     game.startRun();
@@ -164,6 +170,7 @@ export function useGameActions(options: GameActionsOptions): GameActions {
     game.setTestSpeed(settings.tuning.speed);
     game.setTestZone(settings.tuning.zone);
     game.setParamProfile(settings.tuning.profile);
+    game.setPlayerFireEnabled(true);
     game.startTestLevel(settings.debugWave, settings.enabledEnemies);
     resetOverlays();
     dispatch({ type: "SET_SCREEN", screen: "game" });
@@ -300,6 +307,15 @@ export function useGameActions(options: GameActionsOptions): GameActions {
         return next;
       });
     },
+    selectAllEnemies: () => {
+      const all = [...ENEMY_KINDS];
+      settings.setEnabledEnemies(all);
+      gameRef.current?.setEnabledEnemies(all);
+    },
+    clearAllEnemies: () => {
+      settings.setEnabledEnemies([]);
+      gameRef.current?.setEnabledEnemies([]);
+    },
     togglePickup: (kind) => {
       settings.setEnabledPickups((prev) => {
         const next = prev.includes(kind)
@@ -326,6 +342,9 @@ export function useGameActions(options: GameActionsOptions): GameActions {
       const next = !settings.debugInfiniteCredits;
       settings.setDebugInfiniteCredits(next);
       gameRef.current?.setInfiniteCredits(next);
+    },
+    toggleDebugFireToggle: () => {
+      settings.setDebugFireToggle(!settings.debugFireToggle);
     },
     changeDebugWave: (n) => {
       settings.setDebugWave(n);

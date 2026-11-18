@@ -45,6 +45,16 @@ export const ENEMY_KIND_COUNT = Object.keys(EnemyKind).length;
  */
 export const ALL_ENEMY_KINDS: readonly EnemyKind[] = Object.values(EnemyKind);
 
+/**
+ * Виды, которые считаются врагами в списках и тестовых волнах.
+ *
+ * Мина — не враг, а боеприпас минёра: она появляется только из его
+ * стратегии, поэтому в списке врагов отладки её нет.
+ */
+export const ENEMY_KINDS: readonly EnemyKind[] = ALL_ENEMY_KINDS.filter(
+  (kind) => kind !== EnemyKind.Mine,
+);
+
 /** Проверить, что строка — известный вид врага (для сценариев/URL). */
 export function isEnemyKind(value: unknown): value is EnemyKind {
   return typeof value === "string" && (Object.values(EnemyKind) as string[]).includes(value);

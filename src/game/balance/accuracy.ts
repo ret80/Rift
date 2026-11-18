@@ -6,7 +6,7 @@
 
 import { clamp } from "../math";
 import { AIM_CHANCE_CEILING, AIM_CHANCE_FLOOR } from "./aiming";
-import type { EnemyKind } from "./enemies";
+import { EnemyKind } from "./enemyKinds";
 
 /* ------------------------------ Игрок ------------------------------ */
 
@@ -26,6 +26,13 @@ export const ENEMY_AIM_RAMP_WAVE = 30;
 
 /** Потолок шанса попадания врагов — до 100% дело не доходит никогда. */
 export const ENEMY_AIM_MAX_CHANCE = 0.7;
+
+/**
+ * Меткость Иглы: снайпер караулит облёт, поэтому его шанс выше общего
+ * и растёт от 50 % до 80 % к концу разгона.
+ */
+export const NEEDLE_AIM_BASE_CHANCE = 0.5;
+export const NEEDLE_AIM_MAX_CHANCE = 0.8;
 
 /**
  * Вклад класса врага в меткость.
@@ -48,6 +55,14 @@ export function enemyHitChance(
   accuracyMult = 1,
 ): number {
   const steps = clamp(wave - 1, 0, ENEMY_AIM_RAMP_WAVE - 1);
+  // Игла — снайпер: свой коридор меткости 50…80 %, а не общий 30…70 %.
+  if (kind === EnemyKind.Needle) {
+    const t = steps / (ENEMY_AIM_RAMP_WAVE - 1);
+    const raw =
+      (NEEDLE_AIM_BASE_CHANCE + (NEEDLE_AIM_MAX_CHANCE - NEEDLE_AIM_BASE_CHANCE) * t) *
+      accuracyMult;
+    return clamp(raw, AIM_CHANCE_FLOOR, Math.min(NEEDLE_AIM_MAX_CHANCE, AIM_CHANCE_CEILING));
+  }
   const mult = ENEMY_AIM_KIND_MULT[kind] ?? 1;
   const raw = (ENEMY_AIM_BASE_CHANCE + steps * ENEMY_AIM_PER_WAVE) * mult * accuracyMult;
   return clamp(raw, AIM_CHANCE_FLOOR, Math.min(ENEMY_AIM_MAX_CHANCE, AIM_CHANCE_CEILING));

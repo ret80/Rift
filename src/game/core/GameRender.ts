@@ -78,6 +78,7 @@ export class GameRender {
       anchors: ctx.world.anchorSystem.aliveCount(),
       outsideZone: ctx.waveOrchestrator.outsideZone,
       threatLevel: ctx.world.threatLevel,
+      testMode: ctx.testMode,
     });
   }
 

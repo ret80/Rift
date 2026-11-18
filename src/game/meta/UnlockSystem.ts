@@ -4,6 +4,9 @@
  * Состояния не хранятся отдельно: список выводится из карьерной статистики
  * и лучшей волны. Поэтому достижение нельзя потерять или получить дважды,
  * а сброс прогресса честно закрывает награды.
+ *
+ * Прогресс можно обновлять по ходу забега (`refresh`): достижение «дойти до
+ * N-й волны» срабатывает сразу, как только волна началась, а не после смерти.
  */
 
 import type { PersistencePort } from "../core/PersistencePort";
@@ -21,15 +24,25 @@ import { loadCareerStats } from "./PlayerStats";
 const BASE_WEAPON = "cannon";
 const BASE_DRONE: DroneId = "scout";
 
+/** Привести прогресс к целым неотрицательным числам. */
+function normalizeProgress(progress: AchievementProgress): AchievementProgress {
+  return {
+    bestWave: Math.max(1, Math.floor(progress.bestWave)),
+    kills: Math.max(0, Math.floor(progress.kills)),
+    bossKills: Math.max(0, Math.floor(progress.bossKills)),
+  };
+}
+
 export class UnlockSystem {
-  private readonly progress: AchievementProgress;
+  private progress: AchievementProgress;
+  /** Уже выполненные достижения: по ним ищутся новые награды. */
+  private readonly met = new Set<string>();
 
   constructor(progress: AchievementProgress) {
-    this.progress = {
-      bestWave: Math.max(1, Math.floor(progress.bestWave)),
-      kills: Math.max(0, Math.floor(progress.kills)),
-      bossKills: Math.max(0, Math.floor(progress.bossKills)),
-    };
+    this.progress = normalizeProgress(progress);
+    for (const achievement of ACHIEVEMENTS) {
+      if (this.isMet(achievement)) this.met.add(achievement.id);
+    }
   }
 
   /** Собрать прогресс из хранилища: карьера + рекорд волны. */
@@ -42,9 +55,32 @@ export class UnlockSystem {
     });
   }
 
+  /** Текущий прогресс карьеры (база для расчёта по ходу забега). */
+  get progressSnapshot(): AchievementProgress {
+    return { ...this.progress };
+  }
+
   /** Выполнено ли достижение. */
   isMet(achievement: Achievement): boolean {
     return achievementMet(achievement, this.progress);
+  }
+
+  /**
+   * Обновить прогресс и вернуть достижения, выполненные впервые.
+   *
+   * Используется и при загрузке, и в бою: мир добавляет к карьере текущие
+   * убийства и волну и получает список новых наград для тоста.
+   */
+  refresh(progress: AchievementProgress): Achievement[] {
+    this.progress = normalizeProgress(progress);
+    const gained: Achievement[] = [];
+    for (const achievement of ACHIEVEMENTS) {
+      if (this.met.has(achievement.id)) continue;
+      if (!this.isMet(achievement)) continue;
+      this.met.add(achievement.id);
+      gained.push(achievement);
+    }
+    return gained;
   }
 
   /** Открытые виды оружия арсенала. */

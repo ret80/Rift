@@ -32,6 +32,8 @@ export const STORAGE_KEYS = {
   debugTuning: "rift9_debug_tuning",
   debugInfiniteParts: "rift9_debug_infinite_parts",
   debugInfiniteCredits: "rift9_debug_infinite_credits",
+  /** Показывать на тестовом уровне кнопку отключения огня. */
+  debugFireToggle: "rift9_debug_fire_toggle",
   debugTestProfile: "rift9_debug_test_profile",
   debugEnemies: "rift9_debug_enemies",
   debugEnemiesVersion: "rift9_debug_enemies_version",
