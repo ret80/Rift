@@ -40,7 +40,11 @@ import {
   type DroneLoadout,
   type DroneStatKey,
 } from "../../../game/drones/Drone";
-import { shipUpgradeMaxLevel, type ShipDef } from "../../../game/ships/ShipCatalog";
+import {
+  isWeaponAvailable,
+  shipUpgradeMaxLevel,
+  type ShipDef,
+} from "../../../game/ships/ShipCatalog";
 import type { TKey } from "../../../i18n";
 import { t } from "../../../i18n";
 import type { CSSProperties } from "react";
@@ -77,7 +81,7 @@ export const WEAPON_STATS: Array<{ stat: WeaponStatKey; valueKey: TKey; descKey:
   { stat: "crit", valueKey: "upgrade.weapon.crit", descKey: "upgrade.weapon.critDesc" },
 ];
 
-/** Виды оружия, доступные в арсенале. */
+/** Виды оружия, доступные в арсенале вообще. */
 export const ARMORY_WEAPONS: Array<{
   id: WeaponArmoryId;
   icon: WeaponIcon;
@@ -104,6 +108,11 @@ export const ARMORY_WEAPONS: Array<{
         : undefined,
   };
 });
+
+/** Арсенал конкретного корабля: недоступное ему оружие скрыто. */
+export function armoryWeaponsFor(ship: ShipDef) {
+  return ARMORY_WEAPONS.filter((weapon) => isWeaponAvailable(ship, weapon.id));
+}
 
 /** Строки линий дрона. */
 export const DRONE_STATS: Array<{ stat: DroneStatKey; valueKey: TKey; descKey: TKey }> = [

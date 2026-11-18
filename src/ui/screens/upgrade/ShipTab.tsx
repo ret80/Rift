@@ -124,10 +124,12 @@ function ShieldGroup(props: {
 
   return (
     <div
-      className={`rounded border px-4 py-3 ${
+      className={`rounded border px-4 py-3 transition-colors ${
         owned
-          ? "border-[#66e0ff]/40 bg-[#66e0ff]/5"
-          : "border-[#3d4f6d]/40 bg-[#0a1020]/60"
+          ? "border-[#5ef2ff]/30 bg-[#5ef2ff]/5"
+          : canBuy
+            ? "border-[#5ef2ff]/40 bg-[#5ef2ff]/8 hover:bg-[#5ef2ff]/12"
+            : "border-[#3d4f6d]/30 bg-[#0a1020]/50"
       }`}
     >
       <div

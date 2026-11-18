@@ -119,23 +119,25 @@ export function renderPlayer(
   renderTurret(R, player, blink);
 }
 
+/** Множитель щита относительно силуэта корпуса. */
+const SHIELD_SCALE = 1.9;
+/** Сдвиг щита вперёд от корпуса, px. */
+const SHIELD_FORWARD_OFFSET = 2;
+/** Дополнительный размер раскрытого активного щита. */
+const SHIELD_ACTIVE_SCALE = 1.4;
+
 /**
- * Отрисовка щита — шеврон (треугольник) вокруг корпуса, как у прежнего рывка.
- * Вершина вынесена вперёд, лучи уходят за борта и за корму, поэтому контур
- * читается как треугольник возле рёбер корабля. Яркость зависит от остатка
- * энергии; при поглощении урона контур мигает, при перезагрузке щита его нет.
+ * Отрисовка щита по силуэту выбранного корабля.
+ *
+ * Контур повторяет корпус, увеличенный относительно центра и сдвинутый
+ * вперёд. Кормовая стенка не рисуется: щит открыт сзади, поэтому читается
+ * как тот же корабль без задней перегородки. Яркость зависит от остатка
+ * энергии; при поглощении урона контур мигает, при перезагрузке щита нет.
  */
 function renderShieldStripes(R: IRenderer, player: PlayerRenderState, time: number): void {
   if (!player.shieldOwned || player.shieldOverloaded) return;
   const energy = clamp(player.shieldEnergy, 0, 1);
   if (energy <= 0.001) return;
-
-  const ca = Math.cos(player.angle);
-  const sa = Math.sin(player.angle);
-  // Активный сектор читается крупнее и ярче пассивного контура.
-  const scale = player.shieldActive ? 1.4 : 1;
-  const L = 30 * scale;
-  const Wd = 20 * scale;
 
   let glow = 0.35 + energy * 0.55;
   if (player.shieldActive) glow = Math.max(glow, 0.9);
@@ -144,27 +146,29 @@ function renderShieldStripes(R: IRenderer, player: PlayerRenderState, time: numb
     glow = Math.sin(time * 45) > 0 ? 1 : 0.08;
   }
 
-  const tipX = player.x + ca * L;
-  const tipY = player.y + sa * L;
-  const w1x = player.x - ca * L * 0.55 - sa * Wd;
-  const w1y = player.y - sa * L * 0.55 + ca * Wd;
-  const w2x = player.x - ca * L * 0.55 + sa * Wd;
-  const w2y = player.y - sa * L * 0.55 - ca * Wd;
-  R.pushLine(tipX, tipY, w1x, w1y, rgba(C.shieldStripe, 0.95 * glow));
-  R.pushLine(tipX, tipY, w2x, w2y, rgba(C.shieldStripe, 0.95 * glow));
+  const ca = Math.cos(player.angle);
+  const sa = Math.sin(player.angle);
+  const scale = SHIELD_SCALE * (player.shieldActive ? SHIELD_ACTIVE_SCALE : 1);
+  const hull = SHIP_CATALOG[player.ship].hull;
+  const pts = hull.map(([hx, hy]) => {
+    const lx = hx * scale + SHIELD_FORWARD_OFFSET;
+    const ly = hy * scale;
+    return [
+      player.x + ca * lx - sa * ly,
+      player.y + sa * lx + ca * ly,
+    ] as const;
+  });
 
-  const L2 = L * 0.62;
-  const W2 = Wd * 0.62;
-  R.pushLine(
-    player.x + ca * L2, player.y + sa * L2,
-    player.x - ca * L2 * 0.55 - sa * W2, player.y - sa * L2 * 0.55 + ca * W2,
-    rgba(C.shieldStripe, 0.4 * glow)
-  );
-  R.pushLine(
-    player.x + ca * L2, player.y + sa * L2,
-    player.x - ca * L2 * 0.55 + sa * W2, player.y - sa * L2 * 0.55 - ca * W2,
-    rgba(C.shieldStripe, 0.4 * glow)
-  );
+  for (let i = 0; i < hull.length; i++) {
+    const j = (i + 1) % hull.length;
+    // Оба конца ребра позади центра — это кормовая стенка, её не рисуем.
+    if (hull[i][0] <= 0 && hull[j][0] <= 0) continue;
+    R.pushLine(
+      pts[i][0], pts[i][1],
+      pts[j][0], pts[j][1],
+      rgba(C.shieldStripe, 0.95 * glow)
+    );
+  }
 }
 
 /** Отрисовка турели игрока. */

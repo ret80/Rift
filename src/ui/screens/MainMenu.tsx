@@ -111,7 +111,7 @@ export default function MainMenu(props: {
         ))}
       </div>
 
-      <div className="mt-5 font-mono text-[9px] tracking-[0.22em] text-[#3d5c4a]">
+      <div className="mt-5 font-mono text-[9px] tracking-[0.22em] text-[#6f86a8]">
         {t("menu.version", { v: APP_VERSION })}
       </div>
 

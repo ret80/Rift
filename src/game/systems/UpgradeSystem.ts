@@ -36,6 +36,7 @@ import { copyDroneLoadout, copyWeaponLoadout } from "../loadout/snapshots";
 import {
   SHIP_CATALOG,
   grantStartingWeapons,
+  isWeaponAvailable,
   shipUpgradeMaxLevel,
   type ShipDef,
   type ShipId,
@@ -298,6 +299,8 @@ export class UpgradeSystem {
   purchaseWeapon(id: WeaponId): boolean {
     const entry = this._loadout[id];
     if (!entry || entry.owned) return false;
+    // Оружие, недоступное кораблю (пушка у фрегата), не продаётся.
+    if (!isWeaponAvailable(this._ship, id)) return false;
     // Закрытое достижением оружие не купить: сначала нужно выполнить условие.
     if (!this.isWeaponUnlocked(id)) return false;
     if (this.getUsedWeaponSlots() >= this.getApplied("weaponSlots")) return false;

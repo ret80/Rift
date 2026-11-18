@@ -9,11 +9,12 @@ import {
   type WeaponStatKey,
 } from "../../../game/upgrades";
 import type { WeaponId, WeaponLoadout } from "../../../game/weapons/Weapon";
+import type { ShipDef } from "../../../game/ships/ShipCatalog";
 import { useT } from "../../../i18n";
 import { achievementForReward } from "../../../game/meta/achievements";
 import { Icon } from "../../components/Icon";
 import {
-  ARMORY_WEAPONS,
+  armoryWeaponsFor,
   WEAPON_STATS,
   WEAPON_STAT_ROW_CLASS,
   gamepadFocusStyle,
@@ -33,9 +34,12 @@ export function ArmoryTab(props: {
   onBuyWeapon: (id: WeaponId) => void;
   onBuyStat: (id: WeaponId, stat: WeaponStatKey) => void;
   focusedId?: string | null;
+  /** Корабль забега: его арсенал не показывает недоступное оружие. */
+  ship: ShipDef;
 }) {
   const t = useT();
   const { parts, infinite, loadout, weaponSlots, usedWeaponSlots } = props;
+  const weapons = armoryWeaponsFor(props.ship);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -50,7 +54,7 @@ export function ArmoryTab(props: {
         <span>{t("upgrade.weapon.slots")}</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
-        {ARMORY_WEAPONS.map((weapon) => {
+        {weapons.map((weapon) => {
           const entry = loadout?.[weapon.id];
           const owned = entry?.owned ?? false;
           const noFreeSlots = usedWeaponSlots >= weaponSlots;

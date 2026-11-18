@@ -26,7 +26,7 @@ export const ru = {
       name: "ФРЕГАТ",
       desc:
         "Носитель оружия: на 20% меньше корпуса и на 15% медленнее, зато до 6 слотов оружия, " +
-        "5 слотов дронов и лазер уже на старте.",
+        "5 слотов дронов. Лазер — единственное базовое орудие, пушка недоступна.",
     },
   },
 };
@@ -54,8 +54,8 @@ export const en: typeof ru = {
     frigate: {
       name: "FRIGATE",
       desc:
-        "Weapon carrier: 20% less hull and 15% slower, but up to 6 weapon slots, 5 drone slots " +
-        "and a laser from the start.",
+        "Weapon carrier: 20% less hull and 15% slower, but up to 6 weapon slots and 5 drone slots. " +
+        "The laser is its only base weapon; the cannon is unavailable.",
     },
   },
 };

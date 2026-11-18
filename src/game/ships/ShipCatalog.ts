@@ -35,6 +35,8 @@ export interface ShipDef {
   droneSlotsMax: number;
   /** Оружие, купленное на старте забега. */
   startingWeapons: readonly WeaponId[];
+  /** Оружие, недоступное кораблю: не выдаётся и не продаётся в арсенале. */
+  excludedWeapons: readonly WeaponId[];
   /** Силуэт корпуса: рендер в бою и предпросмотр в ангаре. */
   hull: readonly HullPoint[];
 }
@@ -44,7 +46,8 @@ export interface ShipDef {
  *
  * «Авангард» — базовый корабль: ровные характеристики и 5 слотов оружия.
  * «Фрегат» — носитель оружия: медленнее и на 20 % меньше корпуса, зато
- * 6 слотов оружия, 5 слотов дронов и лазер уже куплен на старте.
+ * 6 слотов оружия, 5 слотов дронов и лазер — его единственное базовое
+ * орудие: пушки в арсенале фрегата нет.
  */
 export const SHIP_CATALOG: Record<ShipId, ShipDef> = {
   vanguard: {
@@ -56,6 +59,7 @@ export const SHIP_CATALOG: Record<ShipId, ShipDef> = {
     droneSlotsBase: 1,
     droneSlotsMax: 4,
     startingWeapons: ["cannon"],
+    excludedWeapons: [],
     // Силуэт совпадает с прежним кораблём: 16 px вперёд и 11 px назад.
     hull: [[16, 0], [-11, 10], [-6, 0], [-11, -10]],
   },
@@ -69,7 +73,8 @@ export const SHIP_CATALOG: Record<ShipId, ShipDef> = {
     weaponSlotsMax: 6,
     droneSlotsBase: 1,
     droneSlotsMax: 5,
-    startingWeapons: ["cannon", "laser"],
+    startingWeapons: ["laser"],
+    excludedWeapons: ["cannon"],
     // Шире и тяжелее базового, но той же длины: 16 px вперёд и 11 px назад.
     hull: [[16, 0], [10, 10], [-11, 12], [-7, 0], [-11, -12], [10, -10]],
   },
@@ -97,11 +102,23 @@ export function shipUpgradeMaxLevel(key: "guns" | "drones", ship: ShipDef): numb
     : ship.droneSlotsMax - ship.droneSlotsBase;
 }
 
-/** Отметить стартовое оружие корабля купленным (мутирует арсенал забега). */
+/**
+ * Выдать стартовое оружие корабля и убрать недоступное (мутирует арсенал
+ * забега): у фрегата единственное базовое орудие — лазер, пушки у него нет.
+ */
 export function grantStartingWeapons(loadout: WeaponLoadout, ship: ShipDef): WeaponLoadout {
+  for (const id of ship.excludedWeapons) {
+    const entry = loadout[id];
+    if (entry) entry.owned = false;
+  }
   for (const id of ship.startingWeapons) {
     const entry = loadout[id];
     if (entry) entry.owned = true;
   }
   return loadout;
+}
+
+/** Доступно ли оружие кораблю в арсенале. */
+export function isWeaponAvailable(ship: ShipDef, id: WeaponId): boolean {
+  return !ship.excludedWeapons.includes(id);
 }
