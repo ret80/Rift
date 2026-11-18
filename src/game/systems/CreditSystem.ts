@@ -65,15 +65,15 @@ export class CreditSystem {
 
   /** Рассчитать кредиты за забег. Баланс не меняется. */
   calculate(params: CreditParams): CreditBreakdown {
-    // 5 % от всех собранных за забег деталей — база.
-    const base = Math.floor(params.totalParts * 0.05);
-    const cleanWaveBonus = params.cleanWaves * 5;
-    const grazeBonus = Math.floor(params.grazeCount / 5);
-    const comboBonus = Math.floor(Math.max(0, params.maxCombo - 1) * 2);
-    const fastClearBonus = params.fastClears * 3;
-    const eliteKillBonus = params.eliteKills * 10;
-    const bossKillBonus = params.bossKills * 50;
-    const anchorBonus = params.anchorClears * 8;
+    // 3 % от всех собранных за забег деталей — база.
+    const base = Math.floor(params.totalParts * 0.03);
+    const cleanWaveBonus = params.cleanWaves * 3;
+    const grazeBonus = Math.floor(params.grazeCount / 10);
+    const comboBonus = Math.floor(Math.max(0, params.maxCombo - 1));
+    const fastClearBonus = params.fastClears * 2;
+    const eliteKillBonus = params.eliteKills * 5;
+    const bossKillBonus = params.bossKills * 25;
+    const anchorBonus = params.anchorClears * 5;
 
     const raw =
       base +
