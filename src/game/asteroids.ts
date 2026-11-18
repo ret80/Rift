@@ -21,6 +21,7 @@ import { softResolveCollision } from "./utils/EntityCollision";
 import { TAU, clamp, mulberry32, rgba } from "./math";
 import type { AsteroidKind, PickupKind } from "./balance";
 import { TRACTOR_LAUNCH_TRAIL, massForRadius } from "./balance";
+import { mpsToPx } from "./balance/units";
 import type { EcsWorld, AsteroidRef } from "./ecs";
 
 export interface AsteroidEnv {
@@ -430,8 +431,8 @@ export class AsteroidField {
         position.x + Math.cos(ang) * dist,
         position.y + Math.sin(ang) * dist,
         () => this.rng.next(),
-        velocity.vx + Math.cos(ang) * (40 + this.rng.range(0, 60)),
-        velocity.vy + Math.sin(ang) * (40 + this.rng.range(0, 60))
+        velocity.vx + Math.cos(ang) * (mpsToPx(80) + this.rng.range(0, mpsToPx(120))),
+        velocity.vy + Math.sin(ang) * (mpsToPx(80) + this.rng.range(0, mpsToPx(120)))
       );
       this.h.ecs.spawnAsteroid({
         key: frag.key, kind: frag.kind, x: frag.x, y: frag.y,

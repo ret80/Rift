@@ -8,7 +8,9 @@
 
 import type { StarLayer } from "./waves";
 import { DEFAULT_PARAMS } from "./params/GameParams";
+import { playerMaxSpeed, playerMotion } from "./params/derived";
 import { EnemyKind } from "./enemyKinds";
+import { mpsToPx } from "./units";
 
 /* ------------------------------ palette ------------------------------ */
 
@@ -47,11 +49,12 @@ export const PLAYER_SHIP_LENGTH = 27;
 /** Базовый запас корпуса без апгрейдов. */
 export const PLAYER_BASE_HP = DEFAULT_PARAMS.player.baseHp;
 /**
- * Предел скорости корабля. Снижен с 600 до 480: на экране шириной
- * ~1300 px корабль пересекал арену за 2.2 с, и игрок не успевал читать
- * угрозы; теперь на манёвр есть на 25 % больше времени.
+ * Предел скорости корабля, px/с.
+ *
+ * В балансе скорость задана в м/с (960) и переводится в физику здесь:
+ * на экране шириной ~1300 px корабль пересекает арену за 2.2 с.
  */
-export const PLAYER_MAX_SPEED = DEFAULT_PARAMS.player.maxSpeed;
+export const PLAYER_MAX_SPEED = playerMaxSpeed(DEFAULT_PARAMS);
 /**
  * Drone base speed = 1.05 × player max speed.
  *
@@ -86,8 +89,8 @@ export const CRUISER_BASE_SPEED = PLAYER_MAX_SPEED * DEFAULT_PARAMS.enemy.speedF
 export const CARRIER_BASE_SPEED = PLAYER_MAX_SPEED * DEFAULT_PARAMS.enemy.speedFactor[EnemyKind.Carrier];
 /** Miner speed = 0.55 × player max speed: догоняет, но не обгоняет на прямой. */
 export const MINER_BASE_SPEED = PLAYER_MAX_SPEED * DEFAULT_PARAMS.enemy.speedFactor[EnemyKind.Miner];
-/** Thrust applied per second while the player holds a direction. */
-export const PLAYER_ACCEL = DEFAULT_PARAMS.player.accel;
+/** Thrust applied per second while the player holds a direction, px/с². */
+export const PLAYER_ACCEL = playerMotion(DEFAULT_PARAMS).accel;
 /** Показатель экспоненциального трения скорости игрока, 1/с. */
 export const PLAYER_FRICTION_EXP = DEFAULT_PARAMS.player.frictionExp;
 /** Zone expansion multiplier × текущая максимальная скорость игрока — игрок не может её догнать. */
@@ -205,8 +208,8 @@ export const QUANTUM_SWAP_BLAST_DAMAGE = 30;
 
 export const DEATH_ANIMATION_DURATION = 1.2; // seconds
 export const DEATH_EXPLOSION_PARTICLES = 60;
-export const DEATH_EXPLOSION_MIN_SPEED = 50;
-export const DEATH_EXPLOSION_MAX_SPEED = 300; // 50 + 250
+export const DEATH_EXPLOSION_MIN_SPEED = mpsToPx(100);
+export const DEATH_EXPLOSION_MAX_SPEED = mpsToPx(600); // 100 + 500
 export const DEATH_EXPLOSION_MIN_LIFE = 0.3;
 export const DEATH_EXPLOSION_MAX_LIFE = 1.1; // 0.3 + 0.8
 

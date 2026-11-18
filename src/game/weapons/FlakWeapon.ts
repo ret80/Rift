@@ -20,13 +20,14 @@ import type {
   WeaponSlotState,
 } from "./Weapon";
 import { WEAPON_CATALOG } from "./WeaponCatalog";
+import { mpsToPx } from "../balance/units";
 
 /** Число осколков в конусе. */
 const FLAK_PELLETS = 7;
 /** Полуугол конуса картечи, радианы. */
 const FLAK_CONE = 0.30;
-/** Скорость осколка. */
-const FLAK_SPEED = 420;
+/** Скорость осколка, м/с. */
+const FLAK_SPEED = mpsToPx(840);
 /** Время жизни осколка: небольшая дальность. */
 const FLAK_LIFE = 0.45;
 /** Урон одного осколка. */
@@ -37,16 +38,16 @@ const FLAK_COOLDOWN = 0.8;
 const FLAK_JITTER = 0.03;
 /** Урон тяжёлой пули альтернативного огня. */
 const FLAK_ALT_DAMAGE = 34;
-/** Скорость тяжёлой пули. */
-const FLAK_ALT_SPEED = 640;
+/** Скорость тяжёлой пули, м/с. */
+const FLAK_ALT_SPEED = mpsToPx(1280);
 /** Время жизни тяжёлой пули. */
 const FLAK_ALT_LIFE = 0.75;
 /** Перезарядка альтернативного огня, секунды. */
 const FLAK_ALT_COOLDOWN = 1.0;
 /** Отступ ствола от центра корабля. */
 const FLAK_MUZZLE_OFFSET = 12;
-/** Скорость для расчёта упреждения. */
-const FLAK_LEAD_SPEED = 560;
+/** Скорость для расчёта упреждения, м/с. */
+const FLAK_LEAD_SPEED = mpsToPx(1120);
 /** Горизонт упреждения, секунды. */
 const FLAK_LEAD_TIME = 0.5;
 

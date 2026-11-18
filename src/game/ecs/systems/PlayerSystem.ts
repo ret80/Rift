@@ -33,7 +33,8 @@ import {
   BOOST_SPEED_MULT,
   PLAYER_HIT_INVULN,
 } from '../../balance/player';
-import { DEFAULT_PARAMS, type PlayerParams } from '../../balance/params/GameParams';
+import { DEFAULT_PARAMS } from '../../balance/params/GameParams';
+import { playerMotion, type PlayerMotion } from '../../balance/params/derived';
 
 /** Флаг: должна ли система сама интегрировать позицию (true в custom-режиме). */
 export type PlayerIntegrateSource = () => boolean;
@@ -48,8 +49,8 @@ export class PlayerSystem extends PhasedSystem {
   private controls: PlayerControls;
   /** Постоянный множитель скорости из апгрейдов. */
   private speedMult = 1;
-  /** Параметры корабля из профиля мира. */
-  private params: PlayerParams = DEFAULT_PARAMS.player;
+  /** Параметры движения из профиля мира, уже в px/с и px/с². */
+  private params: PlayerMotion = playerMotion(DEFAULT_PARAMS);
   /** Энергетический щит: блокирует часть урона. */
   private shield: ShieldSystem | null = null;
 
@@ -280,8 +281,8 @@ export class PlayerSystem extends PhasedSystem {
     return this.params.maxSpeed * this.speedMult * (this.boostOn ? BOOST_SPEED_MULT : 1);
   }
 
-  /** Параметры корабля (скорость, ускорение, трение) из профиля мира. */
-  setPlayerParams(params: PlayerParams): void {
+  /** Параметры движения (скорость, ускорение, трение) в единицах физики. */
+  setPlayerParams(params: PlayerMotion): void {
     this.params = params;
   }
 

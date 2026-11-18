@@ -23,6 +23,7 @@ import {
 } from "../balance";
 import type { Rng } from "../core/rng";
 import { clamp } from "../math";
+import { mpsToPx } from "../balance/units";
 
 /** Цель: позиция, скорость и радиус поражения. */
 export interface AimTarget {
@@ -204,8 +205,8 @@ export function trackTurnRate(
   return previous + (instant - previous) * (1 - Math.exp(-TURN_TRACK_SMOOTH * dt));
 }
 
-/** Ниже этой скорости направление курса считается неопределённым, px/с. */
-const TURN_TRACK_MIN_SPEED = 60;
+/** Ниже этой скорости направление курса считается неопределённым, м/с. */
+const TURN_TRACK_MIN_SPEED = mpsToPx(120);
 /** Скорость сглаживания оценки угловой скорости, 1/с. */
 const TURN_TRACK_SMOOTH = 3.0;
 /** Скорость затухания оценки на малой скорости, 1/с. */

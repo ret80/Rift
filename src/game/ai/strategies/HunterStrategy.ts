@@ -28,6 +28,7 @@ import type { EnemyRef } from '../../ecs';
 import { clamp, lerpAngle } from '../../math';
 import type { GameContext } from '../GameContext';
 import type { IEnemyStrategy } from '../IEnemyStrategy';
+import { mpsToPx } from '../../balance/units';
 import { edgeAvoidScale } from '../ZoneEdgePolicy';
 
 // === Состояния ===
@@ -37,8 +38,8 @@ const CHARGE = 2;
 const RECOVER = 3;
 
 // === Константы камикадзе ===
-/** Порог скорости игрока: ниже считаем его неподвижным. */
-const MIN_SPEED_EPS = 20;
+/** Порог скорости игрока, м/с: ниже считаем его неподвижным. */
+const MIN_SPEED_EPS = mpsToPx(40);
 /** Верхние границы прогноза курса: по времени и по дистанции. */
 const MAX_LOOKAHEAD = 1.0;
 const LEAD_MAX_DIST = 260;
@@ -70,8 +71,8 @@ const TURN_RECOVER = 4.0;
 const WALL_MARGIN = HUNTER_WALL_MARGIN;
 /** Отступ внутрь зоны для точки перехвата. */
 const ZONE_KEEP_MARGIN = HUNTER_ZONE_KEEP_MARGIN;
-/** Разгон/торможение хантера по модулю скорости, px/с². */
-const HUNTER_ACCEL = 1800;
+/** Разгон/торможение хантера по модулю скорости, м/с². */
+const HUNTER_ACCEL = mpsToPx(3600);
 
 export class HunterStrategy implements IEnemyStrategy {
   update(enemy: EnemyRef, context: GameContext, dt: number): void {

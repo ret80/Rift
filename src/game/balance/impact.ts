@@ -3,9 +3,10 @@
    ============================================================ */
 
 import type { AsteroidKind } from "./drops";
+import { mpsToPx } from "./units";
 
-/** Скорость сближения, при которой контакт наносит базовый урон. */
-export const IMPACT_REF_SPEED = 300;
+/** Скорость сближения, при которой контакт наносит базовый урон, м/с. */
+export const IMPACT_REF_SPEED = mpsToPx(600);
 
 /** Минимальная доля базового урона: даже медленное касание ощутимо. */
 export const IMPACT_MIN_FACTOR = 0.25;
@@ -28,7 +29,7 @@ export const ASTEROID_CONTACT_BASE: Record<AsteroidKind, number> = {
 
 /**
  * Множитель урона по скорости сближения.
- * 300 px/s — база; ниже 75 px/s урон не превышает 25% базового.
+ * 600 м/с — база; ниже 150 м/с урон не превышает 25% базового.
  */
 export function impactFactor(speed: number): number {
   if (!Number.isFinite(speed) || speed <= 0) return IMPACT_MIN_FACTOR;

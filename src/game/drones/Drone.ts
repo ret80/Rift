@@ -9,6 +9,7 @@
  */
 
 import type { TKey } from "../../i18n";
+import { mpsToPx } from "../balance/units";
 
 /** Идентификаторы дронов. */
 export type DroneId = "scout" | "striker" | "sentry";
@@ -87,7 +88,7 @@ export const DRONE_CATALOG: readonly DroneSpec[] = [
     order: 0,
     baseDamage: 8,
     reload: 0.5,
-    bulletSpeed: 500,
+    bulletSpeed: mpsToPx(1000),
     leadTime: 0.7,
     hpRatio: 0.25,
     radius: 10,
@@ -101,7 +102,7 @@ export const DRONE_CATALOG: readonly DroneSpec[] = [
     order: 1,
     baseDamage: 15,
     reload: 0.68,
-    bulletSpeed: 540,
+    bulletSpeed: mpsToPx(1080),
     leadTime: 0.8,
     hpRatio: 0.3,
     radius: 11,
@@ -115,7 +116,7 @@ export const DRONE_CATALOG: readonly DroneSpec[] = [
     order: 2,
     baseDamage: 6,
     reload: 0.38,
-    bulletSpeed: 480,
+    bulletSpeed: mpsToPx(960),
     leadTime: 0.65,
     hpRatio: 0.45,
     radius: 12,
@@ -137,7 +138,7 @@ export interface DroneRoleSpec {
   standoff: number;
   /** Дальность захвата цели, px. */
   range: number;
-  /** Скорость перестроения к цели, px/с. */
+  /** Скорость перестроения к цели, px/с (задана в м/с и переведена в units). */
   speed: number;
   /** Множитель урона выстрела. */
   damageMult: number;
@@ -146,9 +147,9 @@ export interface DroneRoleSpec {
 }
 
 export const DRONE_ROLES: Record<DroneId, DroneRoleSpec> = {
-  scout: { orbitRadius: 70, standoff: 230, range: 520, speed: 240, damageMult: 1, focusDamageMult: 1.2 },
-  striker: { orbitRadius: 54, standoff: 130, range: 720, speed: 280, damageMult: 1.2, focusDamageMult: 1.5 },
-  sentry: { orbitRadius: 38, standoff: 260, range: 420, speed: 200, damageMult: 0.85, focusDamageMult: 1.3 },
+  scout: { orbitRadius: 70, standoff: 230, range: 520, speed: mpsToPx(480), damageMult: 1, focusDamageMult: 1.2 },
+  striker: { orbitRadius: 54, standoff: 130, range: 720, speed: mpsToPx(560), damageMult: 1.2, focusDamageMult: 1.5 },
+  sentry: { orbitRadius: 38, standoff: 260, range: 420, speed: mpsToPx(400), damageMult: 0.85, focusDamageMult: 1.3 },
 };
 
 /** Урон выстрела дрона с учётом роли и бонуса за фокус/лок. */

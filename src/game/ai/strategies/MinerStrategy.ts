@@ -19,6 +19,7 @@ import {
   MINER_RETREAT_TIME,
 } from "../../balance";
 import { smoothVelocity } from "../../math";
+import { mpsToPx } from "../../balance/units";
 import type { GameContext } from "../GameContext";
 import type { IEnemyStrategy } from "../IEnemyStrategy";
 
@@ -39,8 +40,8 @@ const DODGE_DURATION = 1.0;
 const MINE_LEAD_TIME = 1.2;
 /** Дистанция, ближе которой игрок считается летящим на минёра. */
 const HEADING_RANGE = 450;
-/** Порог скорости игрока для распознавания «летит». */
-const HEADING_SPEED_THRESHOLD = 60;
+/** Порог скорости игрока для распознавания «летит», м/с. */
+const HEADING_SPEED_THRESHOLD = mpsToPx(120);
 
 export class MinerStrategy implements IEnemyStrategy {
   update(enemy: EnemyRef, context: GameContext, dt: number): void {

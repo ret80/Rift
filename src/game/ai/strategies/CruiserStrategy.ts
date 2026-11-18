@@ -43,6 +43,7 @@ import type { EnemyRef } from '../../ecs';
 import { lerpAngle, smoothVelocity } from '../../math';
 import type { GameContext } from '../GameContext';
 import type { IEnemyStrategy } from '../IEnemyStrategy';
+import { mpsToPx } from '../../balance/units';
 import { edgeAvoidScale } from '../ZoneEdgePolicy';
 
 /** Точка манёвра крейсера в мировых координатах. */
@@ -63,10 +64,10 @@ const CRUISER_SMOOTH_RATE = 2.8;
 const CRUISER_ARRIVE_RADIUS = 90;
 /** Внутри этого радиуса точка считается достигнутой. */
 const CRUISER_ARRIVE_EPS = 6;
-/** Скорость игрока ниже этой величины — вектор движения считать нулевым. */
-const CRUISER_PLAYER_STOP_SPEED = 12;
-/** Скорость доворота корпуса: ниже порога хода нос некуда разворачивать. */
-const CRUISER_COURSE_SPEED = 5;
+/** Скорость игрока ниже этой величины — вектор движения считать нулевым, м/с. */
+const CRUISER_PLAYER_STOP_SPEED = mpsToPx(24);
+/** Скорость доворота корпуса: ниже порога хода нос некуда разворачивать, м/с. */
+const CRUISER_COURSE_SPEED = mpsToPx(10);
 /** Резкость поворота корпуса к курсу, 1/с. */
 const CRUISER_TURN_RATE = 4;
 

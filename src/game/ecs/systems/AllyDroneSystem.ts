@@ -23,11 +23,12 @@ import { GameEntity } from "../GameEntity";
 import type { BulletSpawn } from "../spawn";
 import { Phase, PhasedSystem } from "../SystemSchedule";
 import { DRONE_ROLES, droneShotDamage } from "../../drones/Drone";
+import { mpsToPx } from "../../balance/units";
 
 /** Скорость вращения роя вокруг корабля. */
 const DRONE_ORBIT_SPEED = 0.5;
-/** Скорость возврата дрона на орбиту, px/с. */
-const DRONE_RETURN_SPEED = 420;
+/** Скорость возврата дрона на орбиту, м/с. */
+const DRONE_RETURN_SPEED = mpsToPx(840);
 /** Максимальное число дронов в рое (и слотов корабля). */
 export const MAX_ALLY_DRONES = 8;
 /** Период смены цели дроном, секунды. */

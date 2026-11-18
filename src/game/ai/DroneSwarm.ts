@@ -11,6 +11,7 @@
  */
 
 import { EnemyKind } from "../balance";
+import { mpsToPx } from "../balance/units";
 import type { EnemyRef } from "../ecs";
 import type { GameContext } from "./GameContext";
 
@@ -69,8 +70,8 @@ const DETACH_LEASH = 520;
 const DETACH_COOLDOWN_MIN = 4;
 const DETACH_COOLDOWN_MAX = 6;
 
-/** Порог скорости игрока (px/s): ниже — считается неподвижным. */
-const DRONE_STATIONARY_SPEED_THRESHOLD = 40;
+/** Порог скорости игрока (м/с): ниже — считается неподвижным. */
+const DRONE_STATIONARY_SPEED_THRESHOLD = mpsToPx(80);
 /** Сколько секунд игрок должен стоять, чтобы рой сорвался. */
 const DRONE_MASS_ATTACK_DELAY = 1.5;
 /** Минимум дронов в строю для массового срыва. */

@@ -44,6 +44,7 @@ import {
 } from "../balance";
 import type { WaveCompositionOverride } from "../balance/waves";
 import { DEFAULT_PARAMS, type GameParams } from "../balance/params/GameParams";
+import { playerMotion } from "../balance/params/derived";
 import { resolveParams } from "../balance/params/resolveParams";
 import type { ParamProfileId } from "../balance/params/profiles";
 import type { PickupKind } from "../balance";
@@ -990,7 +991,7 @@ export class GameWorld {
       this.testMode,
       this.ascension.effects,
     );
-    this.playerSystem.setPlayerParams(this.params.player);
+    this.playerSystem.setPlayerParams(playerMotion(this.params));
     this.upgradeSystem.setPlayerParams(this.params.player);
     this.waveOrchestrator.setParams(this.params);
     this.applyPlayerSpeed();

@@ -5,6 +5,7 @@
 
 import { ZONE_EXPAND_SPEED_MULT } from "./player";
 import { DEFAULT_PARAMS } from "./params/GameParams";
+import { mpsToPx } from "./units";
 
 /* ------------------------- zone constants ------------------------- */
 
@@ -42,16 +43,16 @@ export const ZONE_MAX_ALPHA = 1.0;
 
 /* ------------------------- притяжение врагов ------------------------- */
 
-/** Ускорение, с которым зона тянет вышедшего врага к центру, ед/с². */
-export const ZONE_ENEMY_PULL_ACCEL = 900;
+/** Ускорение, с которым зона тянет вышедшего врага к центру, м/с². */
+export const ZONE_ENEMY_PULL_ACCEL = mpsToPx(1800);
 /** Проникновение, на котором притяжение выходит на полную силу. */
 export const ZONE_ENEMY_PULL_RAMP = 240;
 /** Гашение радиальной скорости наружу, 1/с. */
 export const ZONE_ENEMY_PULL_DAMPING = 8;
 /** Гашение орбитальной составляющей на краю, 1/с. */
 export const ZONE_ENEMY_PULL_TANGENT_DAMPING = 0.8;
-/** Предохранитель скорости врага после притяжения. */
-export const ZONE_ENEMY_PULL_MAX_SPEED = 700;
+/** Предохранитель скорости врага после притяжения, м/с. */
+export const ZONE_ENEMY_PULL_MAX_SPEED = mpsToPx(1400);
 
 /* ------------------------- сжатие зоны в бою ------------------------- */
 
@@ -134,18 +135,18 @@ export const ZONE_BELT_ATTRACT_RANGE = 650;
 export const ZONE_BELT_CAPTURE_BAND = 30;
 /** Полуразнос внутренней и внешней дорожек, px. */
 export const ZONE_BELT_LANE_OFFSET = 18;
-/** Целевая линейная скорость по кольцу, px/с. */
-export const ZONE_BELT_ORBIT_SPEED = 80;
+/** Целевая линейная скорость по кольцу, м/с. */
+export const ZONE_BELT_ORBIT_SPEED = mpsToPx(160);
 /** Жёсткость радиальной пружины, 1/с². */
 export const ZONE_BELT_SPRING = 2.2;
 /** Гашение радиальной скорости, 1/с. */
 export const ZONE_BELT_RADIAL_DAMPING = 1.8;
 /** Скорость выхода на целевую касательную скорость, 1/с. */
 export const ZONE_BELT_TANGENT_GAIN = 1.5;
-/** Потолок ускорения пояса, px/с². */
-export const ZONE_BELT_MAX_ACCEL = 600;
-/** Потолок скорости захваченного камня, px/с. */
-export const ZONE_BELT_MAX_SPEED = 220;
+/** Потолок ускорения пояса, м/с². */
+export const ZONE_BELT_MAX_ACCEL = mpsToPx(1200);
+/** Потолок скорости захваченного камня, м/с. */
+export const ZONE_BELT_MAX_SPEED = mpsToPx(440);
 
 /* --------------------------- дальность снарядов --------------------------- */
 
@@ -177,6 +178,6 @@ export const MENU_RIFT_SPAWN_TIME = 0.28;
 export const MENU_RIFT_CLOSE_TIME = 0.5;
 export const MENU_RIFT_MIN_INTERVAL = 8;
 export const MENU_RIFT_MAX_INTERVAL = 14;
-export const MENU_ENEMY_MIN_SPEED = 80;
-export const MENU_ENEMY_MAX_SPEED = 60; // additional speed range
+export const MENU_ENEMY_MIN_SPEED = mpsToPx(160);
+export const MENU_ENEMY_MAX_SPEED = mpsToPx(120); // additional speed range
 export const MENU_EDGE_MARGIN = 150; // in DPR-scaled pixels

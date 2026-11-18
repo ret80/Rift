@@ -22,6 +22,7 @@ import type {
 } from "./Weapon";
 import { WEAPON_CATALOG } from "./WeaponCatalog";
 import { rollCrit } from "./Crit";
+import { mpsToPx } from "../balance/units";
 
 /** Базовый урон лазера. */
 const LASER_DMG = 20;
@@ -43,6 +44,8 @@ const LASER_ALT_SPREAD = 0.22;
 const LASER_ALT_RANGE = 520;
 /** Множитель урона широкого луча. */
 const LASER_ALT_DAMAGE = 0.7;
+/** Условная скорость луча для расчёта упреждения, м/с. */
+const LASER_LEAD_SPEED = mpsToPx(1120);
 /** Перезарядка широкого луча, секунды. */
 const LASER_ALT_CD = 1.3;
 
@@ -217,7 +220,7 @@ export class LaserWeapon implements Weapon {
         sx: ctx.player.x,
         sy: ctx.player.y,
         target: aimTarget,
-        bulletSpeed: 560,
+        bulletSpeed: LASER_LEAD_SPEED,
         maxFlightTime: 0.85,
       },
       this.getHitChance(ctx),

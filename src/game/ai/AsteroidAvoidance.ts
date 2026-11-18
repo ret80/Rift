@@ -16,6 +16,7 @@
  */
 
 import type { AsteroidRef, EnemyRef } from "../ecs";
+import { mpsToPx } from "../balance/units";
 
 /** Горизонт прогноза сближения, секунды. */
 const LOOKAHEAD = 1.15;
@@ -23,16 +24,16 @@ const LOOKAHEAD = 1.15;
 const SCAN_RADIUS = 260;
 /** Зазор сверх суммы радиусов: уклонение начинается раньше контакта, px. */
 const PADDING = 14;
-/** Боковое ускорение уклонения, px/с². */
-const STEER_ACCEL = 2200;
-/** Предельная боковая скорость манёвра, px/с. */
-const MAX_ESCAPE_SPEED = 520;
-/** Запас требуемой боковой скорости сверх расчётной, px/с. */
-const ESCAPE_MARGIN = 2.2;
-/** Предел полной скорости после уклонения, px/с. */
-const MAX_SPEED = 700;
-/** Астероиды медленнее этого порога игнорируются, px/с. */
-const MIN_ASTEROID_SPEED = 300;
+/** Боковое ускорение уклонения, м/с². */
+const STEER_ACCEL = mpsToPx(4400);
+/** Предельная боковая скорость манёвра, м/с. */
+const MAX_ESCAPE_SPEED = mpsToPx(1040);
+/** Запас требуемой боковой скорости сверх расчётной, м/с. */
+const ESCAPE_MARGIN = mpsToPx(4.4);
+/** Предел полной скорости после уклонения, м/с. */
+const MAX_SPEED = mpsToPx(1400);
+/** Астероиды медленнее этого порога игнорируются, м/с. */
+const MIN_ASTEROID_SPEED = mpsToPx(600);
 
 export class AsteroidAvoidance {
   /**

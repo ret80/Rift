@@ -7,7 +7,8 @@ import type { RandomSource } from "../math";
 import { ramp01 } from "../math";
 import { BOSS_WAVE_INTERVAL, ENEMY_BASES, EnemyKind, massForRadius } from "./enemies";
 import { DEFAULT_PARAMS, type GameParams } from "./params/GameParams";
-import { arenaRadius, enemySpeed } from "./params/derived";
+import { arenaRadius, enemySpeed, playerMaxSpeed } from "./params/derived";
+import { mpsToPx } from "./units";
 
 /** Состав тестовой волны: вид → количество. */
 export type WaveCompositionOverride = Partial<Record<EnemyKind, number>>;
@@ -73,16 +74,16 @@ export function enemyDefFor(
   // (например `player.maxSpeed`) сразу меняет и связанные значения.
   const hp = params.enemy.hpBase[kind] * hpS;
   const speed = enemySpeed(params, kind);
-  // Прирост скорости по волнам масштабируется вместе с базовой скоростью:
-  // отладочный сдвиг иначе «размывался» бы постоянной добавкой за волну.
-  const growthScale = params.player.maxSpeed / DEFAULT_PARAMS.player.maxSpeed;
+  // Прирост скорости по волнам задан в м/с и масштабируется вместе с базовой
+  // скоростью: отладочный сдвиг иначе «размывался» бы постоянной добавкой.
+  const growthScale = playerMaxSpeed(params) / playerMaxSpeed(DEFAULT_PARAMS);
 
   switch (kind) {
     case EnemyKind.Drone: {
       return {
         r: base.r,
         hp,
-        speed: speed + w * 4 * growthScale,
+        speed: speed + w * mpsToPx(8) * growthScale,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase,
@@ -95,7 +96,7 @@ export function enemyDefFor(
         hp,
         // Таран должен оставаться быстрее игрока и на поздних волнах,
         // когда скорость поднята апгрейдами (до +40%).
-        speed: speed + w * 2 * growthScale,
+        speed: speed + w * mpsToPx(4) * growthScale,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase,
@@ -106,7 +107,7 @@ export function enemyDefFor(
       return {
         r: base.r,
         hp,
-        speed: (speed + w * 3 * growthScale) * 0.8,
+        speed: (speed + w * mpsToPx(6) * growthScale) * 0.8,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase * dmgS,
@@ -117,7 +118,7 @@ export function enemyDefFor(
       return {
         r: base.r,
         hp,
-        speed: speed + w * 1.5 * growthScale,
+        speed: speed + w * mpsToPx(3) * growthScale,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase * dmgS,
@@ -128,7 +129,7 @@ export function enemyDefFor(
       return {
         r: base.r,
         hp,
-        speed: speed + w * 0.8 * growthScale,
+        speed: speed + w * mpsToPx(1.6) * growthScale,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase,
@@ -140,7 +141,7 @@ export function enemyDefFor(
         r: base.r,
         hp,
         // Медленнее игрока: он угрожает пространством, а не погоней.
-        speed: speed + w * 1.2 * growthScale,
+        speed: speed + w * mpsToPx(2.4) * growthScale,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase,
@@ -152,7 +153,7 @@ export function enemyDefFor(
         r: base.r,
         hp,
         // Босс медленнее игрока: его давление — залпы, а не погоня.
-        speed: speed + w * 0.5 * growthScale,
+        speed: speed + w * mpsToPx(1) * growthScale,
         contact: base.contactBase * dmgS,
         score: base.score,
         bolt: base.boltBase * dmgS,

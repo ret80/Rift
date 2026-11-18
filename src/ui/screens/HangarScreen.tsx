@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from
 import type { Game } from "../../game/game";
 import { DEFAULT_PARAMS } from "../../game/balance/params/GameParams";
 import { PLAYER_MAX_SPEED } from "../../game/balance/player";
+import { pxToMps } from "../../game/balance/units";
 import { createLocalStoragePort } from "../../game/core/PersistencePort";
 import { noMetaBonuses } from "../../game/meta/types";
 import { SHIP_IDS, shipDef, type ShipId } from "../../game/ships/ShipCatalog";
@@ -144,7 +145,7 @@ export default function HangarScreen(props: {
                     <StatRow label={t("ships.hull")} value={`${applied.baseHp}`} />
                     <StatRow
                       label={t("ships.speed")}
-                      value={`${Math.round(PLAYER_MAX_SPEED * ship.speedMult)}`}
+                      value={`${Math.round(pxToMps(PLAYER_MAX_SPEED * ship.speedMult))}`}
                     />
                     <StatRow
                       label={t("ships.weaponSlots")}

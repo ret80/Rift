@@ -34,6 +34,7 @@ import type { AsteroidRef, EnemyRef } from "../../ecs";
 import { clamp, lerpAngle, smoothVelocity } from "../../math";
 import type { GameContext } from "../GameContext";
 import type { IEnemyStrategy } from "../IEnemyStrategy";
+import { mpsToPx } from "../../balance/units";
 import { steer } from "./ArchetypeMovement";
 
 const PATROL = 0;
@@ -47,8 +48,8 @@ const APPROACH_TIMEOUT = 5;
 const TOW_BREAK_DIST = 300;
 /** Жёсткость пружины удержания камня, 1/с. */
 const TOW_GAIN = 12;
-/** Предел скорости, с которой камень догоняет точку удержания, px/с. */
-const TOW_MAX_SPEED = 600;
+/** Предел скорости, с которой камень догоняет точку удержания, м/с. */
+const TOW_MAX_SPEED = mpsToPx(1200);
 
 export class TractorStrategy implements IEnemyStrategy {
   update(enemy: EnemyRef, context: GameContext, dt: number): void {

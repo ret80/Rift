@@ -21,6 +21,7 @@ import type {
   WeaponSlotState,
 } from "./Weapon";
 import { WEAPON_CATALOG } from "./WeaponCatalog";
+import { mpsToPx } from "../balance/units";
 import { rollCrit } from "./Crit";
 
 /** Время зарядки выстрела, секунды. */
@@ -35,8 +36,8 @@ const RAIL_BEAM_RANGE = 1400;
 const RAIL_BEAM_LIFE = 0.22;
 /** Отступ ствола от центра корабля. */
 const RAIL_MUZZLE_OFFSET = 16;
-/** Скорость луча для расчёта упреждения: мгновенный выстрел. */
-const RAIL_SHOT_SPEED = 2000;
+/** Скорость луча для расчёта упреждения, м/с: мгновенный выстрел. */
+const RAIL_SHOT_SPEED = mpsToPx(4000);
 /** Горизонт упреждения, секунды. */
 const RAIL_LEAD_TIME = 0.2;
 /** Множитель урона альтернативного веера. */

@@ -48,6 +48,7 @@ import {
     FIGHTER_CIRCLE_OMEGA,
     PLAYER_HIT_RADIUS
 } from "../../balance";
+import { mpsToPx } from "../../balance/units";
 import type { Rng } from "../../core/rng";
 import { EnemyComponent } from "../components/EnemyComponent";
 import { PositionComponent } from "../components/PositionComponent";
@@ -296,7 +297,7 @@ export class EnemyShootingSystem extends PhasedSystem {
             boltDmg: e.boltDmg * 0.65,
             heavy: true,
             cruiser: false,
-            boltSpeed: BOSS_RADIAL_SPEED + phase * 28,
+            boltSpeed: BOSS_RADIAL_SPEED + phase * BOSS_RADIAL_PHASE_SPEED,
           });
         }
         this.audio.playHeavyShoot();
@@ -317,7 +318,7 @@ export class EnemyShootingSystem extends PhasedSystem {
     if (e.tCd2 <= 0 && inRange) {
       e.tCd2 = aimedRate;
       const weapon: EnemyWeapon = {
-        boltSpeed: BOSS_AIMED_SPEED + phase * 35,
+        boltSpeed: BOSS_AIMED_SPEED + phase * BOSS_AIMED_PHASE_SPEED,
         leadTime: 1.5,
         heavy: true,
       };
@@ -366,7 +367,7 @@ export class EnemyShootingSystem extends PhasedSystem {
           boltDmg: e.boltDmg * 0.7,
           heavy: true,
           cruiser: false,
-          boltSpeed: BOSS_RADIAL_SPEED + phase * 30,
+          boltSpeed: BOSS_RADIAL_SPEED + phase * BOSS_RADIAL_LATE_PHASE_SPEED,
         });
       }
       this.audio.playHeavyShoot();
@@ -380,7 +381,7 @@ export class EnemyShootingSystem extends PhasedSystem {
     if (e.tCd2 <= 0 && inRange) {
       e.tCd2 = Math.max(1.1, 2.2 - phase * 0.4);
       const weapon: EnemyWeapon = {
-        boltSpeed: BOSS_AIMED_SPEED + phase * 35,
+        boltSpeed: BOSS_AIMED_SPEED + phase * BOSS_AIMED_PHASE_SPEED,
         leadTime: 1.5,
         heavy: true,
       };
@@ -408,7 +409,7 @@ export class EnemyShootingSystem extends PhasedSystem {
 
     e.tCd2 = Math.max(0.8, HIVE_FIRE_CD * (1 - phase * 0.15));
     const weapon: EnemyWeapon = {
-      boltSpeed: HIVE_BOLT_SPEED + phase * 40,
+      boltSpeed: HIVE_BOLT_SPEED + phase * HIVE_BOLT_PHASE_SPEED,
       leadTime: 1.2,
       heavy: true,
     };
@@ -687,6 +688,12 @@ const BOSS_AIMED_RATE = [2.2, 1.7, 1.2] as const;
 const BOSS_RADIAL_COUNT = [12, 18, 24] as const;
 const BOSS_RADIAL_STEP = 0.37;
 const BOSS_MUZZLE_OFFSET = 48;
-const BOSS_RADIAL_SPEED = 285;
-const BOSS_AIMED_SPEED = 430;
+/** Базовые скорости болтов боссов, м/с. */
+const BOSS_RADIAL_SPEED = mpsToPx(570);
+const BOSS_AIMED_SPEED = mpsToPx(860);
+/** Прибавка скорости болтов за фазу босса, м/с. */
+const BOSS_RADIAL_PHASE_SPEED = mpsToPx(56);
+const BOSS_RADIAL_LATE_PHASE_SPEED = mpsToPx(60);
+const BOSS_AIMED_PHASE_SPEED = mpsToPx(70);
+const HIVE_BOLT_PHASE_SPEED = mpsToPx(80);
 const BOSS_AIMED_RANGE_R = 1.25;

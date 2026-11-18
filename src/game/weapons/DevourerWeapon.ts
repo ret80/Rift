@@ -20,6 +20,7 @@ import type {
   WeaponSlotState,
 } from "./Weapon";
 import { WEAPON_CATALOG } from "./WeaponCatalog";
+import { mpsToPx } from "../balance/units";
 
 /** Радиус пасти: снаряды ближе этого поглощаются. */
 const EAT_RADIUS = 130;
@@ -31,8 +32,8 @@ const ORB_BASE_DAMAGE = 10;
 const ORB_CHARGE_DAMAGE = 6;
 /** Сколько единиц заряда сгусток может потратить. */
 const ORB_MAX_SPENT = 6;
-/** Скорость сгустка. */
-const ORB_SPEED = 330;
+/** Скорость сгустка, м/с. */
+const ORB_SPEED = mpsToPx(660);
 /** Время жизни сгустка. */
 const ORB_LIFE = 3;
 /** Перезарядка сгустка, секунды. */

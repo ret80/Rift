@@ -6,6 +6,7 @@
  */
 
 import { TAU } from "../math";
+import { mpsToPx } from "../balance/units";
 
 /** Минимальное расстояние от игрока для размещения разлома. */
 const MIN_PLAYER_DIST = 220;
@@ -25,8 +26,8 @@ const PINCER_SPREAD = 0.6;
 const PINCER_RADIUS_FRAC = 0.8;
 /** Минимальное расстояние от игрока для точки клещей. */
 const PINCER_MIN_PLAYER_DIST = 260;
-/** Ниже этой скорости игрока направление обхода не определено, px/с. */
-const PINCER_MIN_SPEED = 40;
+/** Ниже этой скорости игрока направление обхода не определено, м/с. */
+const PINCER_MIN_SPEED = mpsToPx(80);
 
 /** Точка в мировых координатах. */
 export interface RiftPoint {

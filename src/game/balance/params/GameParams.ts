@@ -14,9 +14,9 @@ import { EnemyKind } from "../enemyKinds";
 
 /** Параметры корабля игрока. */
 export interface PlayerParams {
-  /** Предел скорости без прокачки, px/с. */
+  /** Предел скорости без прокачки, м/с (в физику переводится в derived.ts). */
   maxSpeed: number;
-  /** Ускорение при удержании направления, px/с². */
+  /** Ускорение при удержании направления, м/с². */
   accel: number;
   /** Показатель экспоненциального трения, 1/с. */
   frictionExp: number;
@@ -140,8 +140,9 @@ export interface GameParams {
 /** Параметры по умолчанию: текущий баланс игры. */
 export const DEFAULT_PARAMS: GameParams = {
   player: {
-    maxSpeed: 480,
-    accel: 1240,
+    // 960 м/с = 480 px/с при масштабе 1 px = 2 м (balance/units.ts).
+    maxSpeed: 960,
+    accel: 2480,
     frictionExp: 2.4,
     baseHp: 120,
     radius: 13,

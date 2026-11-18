@@ -6,6 +6,9 @@
 // Player stats, colors, dashes, starfield, camera, FPS
 export * from "./balance/player";
 
+// Перевод скоростей м/с ↔ px/с
+export * from "./balance/units";
+
 // Enemy kinds, base defs, mass, AI constants
 export * from "./balance/enemies";
 

@@ -15,6 +15,7 @@
  */
 
 import { BULLET_RANGE_PLAYER } from "../balance";
+import { mpsToPx } from "../balance/units";
 import { aimAtTarget } from "../aiming/AimSolver";
 import type {
     Weapon,
@@ -27,10 +28,11 @@ import type {
 import { WEAPON_CATALOG } from "./WeaponCatalog";
 
 /**
- * Скорость снаряда пушки. Поднята с 560: болт долетал до дальней цели
- * заметно позже выстрела, и упреждение приходилось брать на большой срок.
+ * Скорость снаряда пушки, м/с (1 360 м/с = 680 px/с). Поднята с 1 120 м/с:
+ * болт долетал до дальней цели заметно позже выстрела, и упреждение
+ * приходилось брать на большой срок.
  */
-const CANNON_BULLET_SPEED = 680;
+const CANNON_BULLET_SPEED = mpsToPx(1360);
 /**
  * Горизонт упреждения прицела, секунды. Это НЕ время жизни снаряда:
  * дальность выстрела задаётся BULLET_RANGE_PLAYER. Параметр ограничивает
@@ -55,8 +57,8 @@ const CANNON_ALT_PELLETS = 5;
 const CANNON_ALT_SPREAD = 0.22;
 /** Множитель урона картечины. */
 const CANNON_ALT_DAMAGE = 0.6;
-/** Скорость картечины. */
-const CANNON_ALT_SPEED = 520;
+/** Скорость картечины, м/с. */
+const CANNON_ALT_SPEED = mpsToPx(1040);
 /** Время жизни картечины: ближний бой. */
 const CANNON_ALT_LIFE = 0.3;
 /** Перезарядка альтернативного залпа, секунды. */

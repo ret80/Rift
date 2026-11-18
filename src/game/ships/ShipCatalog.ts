@@ -63,7 +63,7 @@ export const SHIP_CATALOG: Record<ShipId, ShipDef> = {
     id: "frigate",
     // −20 % корпуса: 120 HP базы превращаются в 96.
     hullMult: 0.8,
-    // −15 % скорости: 480 px/с базы превращаются в 408 px/с.
+    // −15 % скорости: 960 м/с базы превращаются в 816 м/с (480 → 408 px/с).
     speedMult: 0.85,
     weaponSlotsBase: 1,
     weaponSlotsMax: 6,

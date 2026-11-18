@@ -14,6 +14,7 @@ import {
 } from "./player";
 import { EnemyKind } from "./enemyKinds";
 import { DEFAULT_PARAMS } from "./params/GameParams";
+import { mpsToPx } from "./units";
 
 // Виды врагов живут отдельным модулем; реэкспорт сохраняет прежние импорты.
 export * from "./enemyKinds";
@@ -62,7 +63,8 @@ export const THREAT_CLASS_LIMITS = {
 export const THREAT_HUNTER_STANDOFF = 520;
 
 /* Cruiser tuning */
-export const CRUISER_BULLET_SPEED = 436.8; // 260 × 1.68 — тяжёлые болты на 20% быстрее прежних 364
+/** Тяжёлый болт крейсера, м/с (873.6 м/с = 436.8 px/с). */
+export const CRUISER_BULLET_SPEED = mpsToPx(873.6);
 
 /**
  * Точка упреждения крейсера: расстояние, отложенное от игрока вдоль его
@@ -109,8 +111,8 @@ export const BOSS_TURN_RATE = 2.4;
 
 /* --------------------------- enemy bolts --------------------------- */
 
-/** Скорость болта дрононосца (зенитный огонь по кругу). */
-export const ENEMY_BOLT_SPEED = 300;
+/** Скорость болта дрононосца (зенитный огонь по кругу), м/с. */
+export const ENEMY_BOLT_SPEED = mpsToPx(600);
 /**
  * Скорость болта истребителя.
  *
@@ -120,7 +122,7 @@ export const ENEMY_BOLT_SPEED = 300;
  * На 720 прогноз дуги ошибается меньше, а окно выстрела открывается в 2-3 раза
  * чаще (см. scripts/fighter-circle-sim.mjs).
  */
-export const FIGHTER_BOLT_SPEED = 720;
+export const FIGHTER_BOLT_SPEED = mpsToPx(1440);
 /**
  * Горизонт упреждения прицела болтов файтера и дрононосца, секунды.
  * Это НЕ время жизни: болт летит без запаса и обрывается о край зоны.
@@ -279,8 +281,8 @@ export const TRACTOR_INNER_R = 0.5;
 export const TRACTOR_AIM_TIME = 0.55;
 /** Пауза после запуска, секунды. */
 export const TRACTOR_FIRE_CD = 3.0;
-/** Скорость запущенного камня, px/с. */
-export const TRACTOR_LAUNCH_SPEED = 860;
+/** Скорость запущенного камня, м/с (1 720 м/с = 860 px/с). */
+export const TRACTOR_LAUNCH_SPEED = mpsToPx(1720);
 /** Сколько секунд запущенный камень светится следом, с. */
 export const TRACTOR_LAUNCH_TRAIL = 0.6;
 
@@ -294,8 +296,8 @@ export const NEEDLE_STANDOFF = 340;
 export const NEEDLE_CHARGE_TIME = 1.1;
 /** Пауза между выстрелами Иглы, секунды. */
 export const NEEDLE_FIRE_CD = 3.2;
-/** Скорость снаряда Иглы, px/s. */
-export const NEEDLE_BOLT_SPEED = 980;
+/** Скорость снаряда Иглы, м/с (1 960 м/с = 980 px/с). */
+export const NEEDLE_BOLT_SPEED = mpsToPx(1960);
 /** Телеграф выстрела Иглы, секунды. */
 export const NEEDLE_TELEGRAPH_TIME = 0.55;
 
@@ -312,8 +314,8 @@ export const SHIELDBEARER_FOLLOW_DIST = 110;
 export const HARPOONER_TETHER_RANGE = 300;
 /** Дистанция удержания Гарпунёра, px. */
 export const HARPOONER_STANDOFF = 240;
-/** Ускорение, с которым гарпун тянет игрока, px/с². */
-export const HARPOONER_PULL_ACCEL = 220;
+/** Ускорение, с которым гарпун тянет игрока, м/с². */
+export const HARPOONER_PULL_ACCEL = mpsToPx(440);
 /** Пауза после разрыва троса, секунды. */
 export const HARPOONER_TETHER_COOLDOWN = 2.0;
 /** Дистанция, дальше которой трос рвётся, px. */
@@ -358,8 +360,8 @@ export const HIVE_SPAWN_BATCH = 2;
 export const HIVE_SPAWN_RADIUS = 70;
 /** Пауза между выстрелами Матери, секунды. */
 export const HIVE_FIRE_CD = 1.9;
-/** Скорость снаряда Матери, px/s. */
-export const HIVE_BOLT_SPEED = 320;
+/** Скорость снаряда Матери, м/с (640 м/с = 320 px/с). */
+export const HIVE_BOLT_SPEED = mpsToPx(640);
 /** Порог второй фазы Матери. */
 export const HIVE_PHASE2_RATIO = 0.66;
 /** Порог третьей фазы Матери. */
@@ -441,7 +443,7 @@ export const FIGHTER_FIRE_KEEP_DIST = 220;
 
 /**
  * Порог угловой скорости курса игрока, рад/с, при котором его полёт
- * считается облётом. При 600 px/s это круг радиусом до 600 px.
+ * считается облётом. При 480 px/с это круг радиусом до 480 px.
  * Истребитель в этом режиме не догоняет цель снаружи, а заходит внутрь
  * орбиты: снаружи он физически не может обогнать игрока по углу.
  */
