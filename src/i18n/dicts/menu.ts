@@ -9,6 +9,7 @@ export const ru = {
   help: "ПОМОЩЬ",
   debug: "ОТЛАДКА",
   meta: "ЭХО РАЗЛОМА",
+  version: "ВЕРСИЯ: {v}",
 };
 
 export const en: typeof ru = {
@@ -18,4 +19,5 @@ export const en: typeof ru = {
   help: "HELP",
   debug: "DEBUG",
   meta: "RIFT ECHO",
+  version: "VERSION: {v}",
 };

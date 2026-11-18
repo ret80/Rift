@@ -1,4 +1,5 @@
 import { useEffect, type MutableRefObject } from "react";
+import { APP_VERSION } from "virtual:app-version";
 import { useGamepadFocus } from "../../hooks/useGamepadFocus";
 import { useT, type TKey } from "../../i18n";
 import GameButton from "../components/GameButton";
@@ -108,6 +109,10 @@ export default function MainMenu(props: {
             {t(actionKeys[i])}
           </GameButton>
         ))}
+      </div>
+
+      <div className="mt-5 font-mono text-[9px] tracking-[0.22em] text-[#3d5c4a]">
+        {t("menu.version", { v: APP_VERSION })}
       </div>
 
       {props.showDebug && (
