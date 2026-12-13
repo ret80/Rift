@@ -77,8 +77,8 @@ import { loadSelectedShip } from "../ships/ShipStorage";
 import { loadInfiniteCredits, loadInfiniteParts } from "../economy/infinite";
 import { WaveFlowSystem } from "../ecs/systems/WaveFlowSystem";
 import { WaveOrchestrator } from "../waves/WaveOrchestrator";
-import type { ArenaShape } from "../waves/ArenaShape";
 import { ZoneSystem } from "../ecs/systems/ZoneSystem";
+import type { ArenaShape } from "../waves/ArenaShape";
 import { anchorCountFor, waveTypeFor } from "../waves/WaveStateMachine";
 import { saveBestWave } from "../upgrades";
 import { t, type TKey } from "../../i18n";
@@ -405,8 +405,6 @@ export class GameWorld {
       {
         getPlayer: () => this.getPlayerPosition(),
         getZoneBounds: () => this.getZoneBounds(),
-        getZoneData: () => this.waveOrchestrator.zoneState,
-        getArenaPortals: () => this.waveOrchestrator.portals,
         getIntegrate: () => !this.physics.integratesPositions,
         getPlayerMotion: () => this.getPlayerPosition(),
         isCombatActive: () => this.fsm.is("playing", "active"),
@@ -1263,6 +1261,7 @@ export class GameWorld {
             player.y,
             player.vx,
             player.vy,
+            zone.shape,
           )?.[0]
         : undefined;
 

@@ -24,10 +24,8 @@ import {
 import type { ZonePhase } from "../../core/ZoneTypes";
 import {
     arenaBoundaryRadius,
-    arenaInnerRadius,
     arenaOutline,
     circleShape,
-    type ArenaPortals,
     type ArenaShape,
 } from "../../waves/ArenaShape";
 import { rgba } from "../../math";
@@ -49,7 +47,7 @@ export interface ZoneRenderState {
   snapFlash: number;
   /** Фаза зоны внутри волны. */
   phase: ZonePhase;
-  /** Форма арены: круг, эллипс, квадрат или кольцо. */
+  /** Форма арены: круг или заданная форма волны. */
   shape: ArenaShape;
 }
 
@@ -146,11 +144,6 @@ export function renderZone(
   // заполненных полигонов в рендере нет.
   R.polyline(outlinePoints(zone, shape, zr), true, rgba(C.zone, edgeAlpha));
 
-  const hole = arenaInnerRadius(shape, zr);
-  if (hole > 0) {
-    R.polyline(outlinePoints(zone, shape, hole), true, rgba(C.zone, edgeAlpha));
-  }
-
   if (band > 0.5) {
     const hatch = ZONE_FILL_ALPHA * a * 1.6;
     const steps = 48;
@@ -187,22 +180,6 @@ function outlinePoints(
   return arenaOutline(shape, radius, 96).map(
     ([x, y]) => [zone.x + x, zone.y + y] as [number, number],
   );
-}
-
-/**
- * Порталы арены: вход и выход рисуются одинаково — пунктирное кольцо и
- * тусклое ядро. Мигание показывает, что портал работает.
- */
-export function renderArenaPortals(
-  R: IRenderer,
-  portals: ArenaPortals,
-  time: number,
-): void {
-  const blink = 0.55 + 0.45 * Math.sin(time * 6);
-  for (const [x, y] of [[portals.x1, portals.y1], [portals.x2, portals.y2]] as const) {
-    R.dashedCircle(x, y, portals.radius, rgba("#c79bff", 0.45 + 0.35 * blink), 18, time * 2, 0.4);
-    R.circle(x, y, portals.radius * 0.42, rgba("#c79bff", 0.18 + 0.18 * blink), 32);
-  }
 }
 
 /** Дуговых примитивов в рендере нет — сектор собирается ломаной. */
@@ -306,7 +283,11 @@ export function renderZoneReturnIndicator(
   const dx = zone.x - playerX;
   const dy = zone.y - playerY;
   const dist = Math.hypot(dx, dy);
-  if (dist <= zone.radius + OUTSIDE_EPSILON) return;
+  // Порог — граница формы арены, а не круг: в углу широкой формы игрок
+  // внутри арены, но дальше радиуса. Метрика совпадает с уроном за краем.
+  const shape = zone.shape ?? circleShape();
+  const boundary = arenaBoundaryRadius(shape, Math.atan2(-dy, -dx), zone.radius);
+  if (dist <= boundary + OUTSIDE_EPSILON) return;
 
   const w = screenW * dpr;
   const h = screenH * dpr;

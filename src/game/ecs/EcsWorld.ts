@@ -44,7 +44,6 @@ import { PickupCollectionSystem } from "./systems/PickupCollectionSystem";
 import { PickupMovementSystem } from "./systems/PickupMovementSystem";
 import { RingSystem } from "./systems/RingSystem";
 import { ZoneEnemyPullSystem } from "./systems/ZoneEnemyPullSystem";
-import { ArenaShapeSystem } from "./systems/ArenaShapeSystem";
 import { AsteroidBeltSystem } from "./systems/AsteroidBeltSystem";
 import type { PhasedSystem } from "./SystemSchedule";
 
@@ -84,18 +83,6 @@ export class EcsWorld {
       new BulletSystem(),
       ...this.enemyDomain.systems,
       new ZoneEnemyPullSystem(this.core, deps.getZoneBounds),
-      // Модификаторы арены двигают тела: кольцо закрывает центр, порталы
-      // переносят игрока и врагов. Без состояния зоны система не нужна.
-      ...(deps.getZoneData
-        ? [
-            new ArenaShapeSystem(
-              this.core,
-              () => this.playerDomain.playerRef(),
-              deps.getZoneData,
-              () => deps.getArenaPortals?.() ?? null,
-            ),
-          ]
-        : []),
       new AsteroidBeltSystem(this.core, deps.getZoneBounds),
     ];
   }

@@ -27,14 +27,12 @@
 
 import {
   ZONE_CLEAR_FADE_TIME,
-  ZONE_EARLY_COLLAPSE_DELAY,
   ZONE_INITIAL_RADIUS,
   ZONE_MAX_ALPHA,
   zoneRadiusFor,
   zoneExpandSpeed,
 } from "../balance";
 import {
-  ARENA_ROTATE_SPEED,
   circleShape,
   copyShape,
   type ArenaShape,
@@ -67,13 +65,6 @@ export class ZoneModel {
     phase: "expand",
     shape: circleShape(),
   };
-
-  /** Форма арены текущей волны (модификаторы арены). */
-  private shape: ArenaShape = this.zone.shape!;
-  /** Арена вращается в текущей волне. */
-  private rotates = false;
-  /** Сжатие начинается почти сразу (модификатор «Сжатие»). */
-  private earlyCollapse = false;
 
   /** Альфа в момент начала зачистки волны — от неё гасим зону. */
   private clearFromAlpha = 0;
@@ -125,25 +116,14 @@ export class ZoneModel {
     this.zone.alpha = 0;
     this.zone.phase = "expand";
     this.elapsed = 0;
-    // Модификатор прошлой волны не должен пережить новую волну.
-    this.setShape(circleShape(), false);
-    this.earlyCollapse = false;
+    // Форма прошлой волны не должна пережить новую волну.
+    this.setShape(circleShape());
     this.resetCollapse();
   }
 
-  /**
-   * Задать форму арены на волну.
-   * @param rotates — форма поворачивается с постоянной скоростью.
-   */
-  setShape(shape: ArenaShape, rotates: boolean): void {
-    this.shape = copyShape(shape);
-    this.zone.shape = this.shape;
-    this.rotates = rotates;
-  }
-
-  /** Модификатор «Сжатие»: арена начинает схлопываться почти сразу. */
-  setEarlyCollapse(on: boolean): void {
-    this.earlyCollapse = on;
+  /** Задать форму арены на волну. */
+  setShape(shape: ArenaShape): void {
+    this.zone.shape = copyShape(shape);
   }
 
   /** Скрыть зону между волнами, сохранив геометрию. */
@@ -193,10 +173,6 @@ export class ZoneModel {
   ): void {
     if (!this.zone.active) return;
     this.elapsed += dt;
-    // Вращающаяся арена меняет ориентацию формы, но не её размер.
-    if (this.rotates) {
-      this.shape.rotation = (this.shape.rotation + ARENA_ROTATE_SPEED * dt) % (Math.PI * 2);
-    }
     if (this.zone.snapFlash > 0) {
       this.zone.snapFlash = Math.max(0, this.zone.snapFlash - dt / SNAP_FLASH_TIME);
     }
@@ -258,8 +234,7 @@ export class ZoneModel {
 
     const collapse = this.params.zone.collapse;
     if (this.wave < collapse.minWave) return;
-    const delay = this.earlyCollapse ? ZONE_EARLY_COLLAPSE_DELAY : collapse.delay;
-    if (this.elapsed < delay) return;
+    if (this.elapsed < collapse.delay) return;
 
     const floor = this.zone.targetRadius * (1 - collapse.maxLoss);
     if (this.zone.radius <= floor + FLOOR_EPSILON) return;

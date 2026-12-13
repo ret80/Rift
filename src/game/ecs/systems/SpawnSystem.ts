@@ -25,6 +25,7 @@ import {
   zoneRadius,
 } from "../../waves/WaveComposition";
 import { MIN_RIFT_DIST, placePincerPoints, placeRiftPoints } from "../../waves/RiftPlacement";
+import type { ArenaShape } from "../../waves/ArenaShape";
 import { WaveAnnouncements } from "../../waves/WaveAnnouncements";
 
 /** Dependencies injected to avoid tight coupling with Game. */
@@ -36,6 +37,7 @@ export interface SpawnDependencies {
     x: number;
     y: number;
     targetRadius?: number;
+    shape?: ArenaShape;
   } | null;
   riftField: RiftField;
   hooks: { onToast?(data: { text: string; color?: string }): void };
@@ -235,6 +237,7 @@ export class SpawnSystem extends PhasedSystem {
       deps.playerY,
       this.existingRiftPoints(),
       MIN_RIFT_DIST,
+      zone?.shape,
     );
 
     let pointOffset = 0;
@@ -301,6 +304,7 @@ export class SpawnSystem extends PhasedSystem {
           deps.playerY,
           deps.playerVx ?? 0,
           deps.playerVy ?? 0,
+          zone?.shape,
         )
       : null;
 
@@ -321,6 +325,7 @@ export class SpawnSystem extends PhasedSystem {
         deps.playerY,
         this.existingRiftPoints(),
         MIN_RIFT_DIST,
+        zone?.shape,
       );
       this.spawnRiftAt(deps, queue, points[0]);
     }

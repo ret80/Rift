@@ -7,6 +7,7 @@
 
 import { TAU } from "../math";
 import { mpsToPx } from "../balance/units";
+import { arenaBoundaryRadius, circleShape, type ArenaShape } from "./ArenaShape";
 
 /** Минимальное расстояние от игрока для размещения разлома. */
 const MIN_PLAYER_DIST = 220;
@@ -35,6 +36,17 @@ export interface RiftPoint {
   y: number;
 }
 
+/** Нормализация формы для спавна: без формы — круг. */
+function spawnShape(shape?: ArenaShape): ArenaShape {
+  return shape ?? circleShape();
+}
+
+/** Расстояние точки до границы формы вдоль луча от центра зоны. */
+function edgeDist(shape: ArenaShape, x: number, y: number, zoneX: number, zoneY: number, zoneRadius: number): number {
+  const boundary = arenaBoundaryRadius(shape, Math.atan2(y - zoneY, x - zoneX), zoneRadius);
+  return boundary - Math.hypot(x - zoneX, y - zoneY);
+}
+
 /**
  * Разместить N точек разломов в зоне.
  *
@@ -52,7 +64,9 @@ export function placeRiftPoints(
   playerY: number,
   existing: RiftPoint[],
   minDist: number,
+  shape?: ArenaShape,
 ): RiftPoint[] {
+  const form = spawnShape(shape);
   const placed: RiftPoint[] = [];
   // Все точки-конкуренты: уже существующие разломы + только что размещённые.
   const occupied = [...existing];
@@ -61,6 +75,8 @@ export function placeRiftPoints(
   const awayAngle = Math.atan2(zoneY - playerY, zoneX - playerX);
 
   // Допустимый диапазон радиуса: не близко к игроку и не у самого края.
+  // rMax — по кругу вписанной окружности: форма шире круга, поэтому точки
+  // на rMax всегда внутри формы и не упираются в её край.
   const rMax = Math.max(60, zoneRadius - MIN_EDGE_DIST);
 
   // Угловой шаг для равномерного распределения стартовых разломов.
@@ -84,7 +100,7 @@ export function placeRiftPoints(
         const y = zoneY + Math.sin(angle) * radius;
 
         const dPlayer = Math.hypot(x - playerX, y - playerY);
-        const dEdge = zoneRadius - Math.hypot(x - zoneX, y - zoneY);
+        const dEdge = edgeDist(form, x, y, zoneX, zoneY, zoneRadius);
         if (dPlayer < MIN_PLAYER_DIST || dEdge < MIN_EDGE_DIST) continue;
 
         let dOcc = Infinity;
@@ -135,8 +151,10 @@ export function placePincerPoints(
   playerY: number,
   velocityX: number,
   velocityY: number,
+  shape?: ArenaShape,
 ): RiftPoint[] | null {
   if (Math.hypot(velocityX, velocityY) < PINCER_MIN_SPEED) return null;
+  const form = spawnShape(shape);
 
   const heading = Math.atan2(velocityY, velocityX);
   const ringRadius = Math.min(
@@ -163,7 +181,7 @@ export function placePincerPoints(
     const distance = Math.max(-along + Math.sqrt(disc), PINCER_MIN_PLAYER_DIST);
     const x = playerX + ux * distance;
     const y = playerY + uy * distance;
-    if (zoneRadius - Math.hypot(x - zoneX, y - zoneY) < MIN_EDGE_DIST) continue;
+    if (edgeDist(form, x, y, zoneX, zoneY, zoneRadius) < MIN_EDGE_DIST) continue;
 
     placed.push({ x, y });
   }

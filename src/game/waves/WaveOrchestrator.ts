@@ -20,11 +20,8 @@ import type { ZoneData } from "../core/ZoneTypes";
 import type { BannerData } from "../types/ui";
 import type { TKey } from "../../i18n";
 import {
-  arenaModifierFor,
-  createPortals,
-  shapeForModifier,
-  type ArenaModifierId,
-  type ArenaPortals,
+  arenaShapeForWave,
+  type ArenaShapeKind,
 } from "./ArenaShape";
 import { ZoneEdgeDamage, type PlayerPosition } from "./ZoneEdgeDamage";
 import { ZoneModel } from "./ZoneModel";
@@ -66,14 +63,14 @@ export type { WaveStateId };
 /** Длительность очистки длинного тоста (секунды). */
 const TOAST_CLEAR_LONG = 2.0;
 
-/** Текст тоста о модификаторе арены. */
-const ARENA_MODIFIER_TOAST: Record<ArenaModifierId, TKey> = {
-  ellipse: "hud.arena.ellipse",
+/** Текст тоста о новой форме арены. */
+const ARENA_SHAPE_TOAST: Partial<Record<ArenaShapeKind, TKey>> = {
   square: "hud.arena.square",
-  ring: "hud.arena.ring",
-  shrinking: "hud.arena.shrinking",
-  rotating: "hud.arena.rotating",
-  portals: "hud.arena.portals",
+  ellipse: "hud.arena.ellipse",
+  triangle: "hud.arena.triangle",
+  parallelogram: "hud.arena.parallelogram",
+  pentagon: "hud.arena.pentagon",
+  hexagon: "hud.arena.hexagon",
 };
 
 export class WaveOrchestrator {
@@ -94,10 +91,6 @@ export class WaveOrchestrator {
   private toastClearTimer = 0;
   /** Предупреждение о сжатии зоны уже показано на этой волне. */
   private collapseAnnounced = false;
-  /** Модификатор арены текущей волны; null — круглая арена. */
-  private modifierValue: ArenaModifierId | null = null;
-  /** Портал арены текущей волны; null — порталов нет. */
-  private portalsValue: ArenaPortals | null = null;
 
   constructor(config: WaveOrchestratorConfig) {
     this.hooks = config.hooks;
@@ -161,37 +154,21 @@ export class WaveOrchestrator {
 
   activateZone(playerX: number, playerY: number): void {
     this.zone.activate(playerX, playerY, this.waves.wave);
-    this.applyArenaModifier(playerX, playerY);
-  }
-
-  /** Модификатор арены текущей волны. */
-  get arenaModifier(): ArenaModifierId | null {
-    return this.modifierValue;
-  }
-
-  /** Порталы арены текущей волны; null — их нет. */
-  get portals(): ArenaPortals | null {
-    return this.portalsValue;
+    this.applyArenaShape();
   }
 
   /**
-   * Применить модификатор арены к новой волне.
+   * Задать форму арены по номеру волны.
    *
-   * Форма и порталы задаются здесь, тосты объясняют правило игроку. Тост
-   * живёт вместе с волной и гаснет по общему таймеру.
+   * Тост объясняет игроку форму. Тост живёт вместе с волной и гаснет
+   * по общему таймеру.
    */
-  private applyArenaModifier(playerX: number, playerY: number): void {
-    const modifier = arenaModifierFor(this.waves.wave);
-    this.modifierValue = modifier;
-    this.zone.setShape(shapeForModifier(modifier), modifier === "rotating");
-    this.zone.setEarlyCollapse(modifier === "shrinking");
-    const zone = this.zone.state;
-    this.portalsValue =
-      modifier === "portals"
-        ? createPortals(playerX, playerY, Math.max(zone.radius, zone.targetRadius))
-        : null;
-    if (modifier) {
-      this.hooks.onToast(t(ARENA_MODIFIER_TOAST[modifier]), "#ffd23f");
+  private applyArenaShape(): void {
+    const shape = arenaShapeForWave(this.waves.wave);
+    this.zone.setShape(shape);
+    const toast = ARENA_SHAPE_TOAST[shape.kind];
+    if (toast) {
+      this.hooks.onToast(t(toast), "#ffd23f");
       this.toastClearTimer = TOAST_CLEAR_LONG;
     }
   }
@@ -219,8 +196,6 @@ export class WaveOrchestrator {
       // Волна зачищена: буря гаснет мгновенно, не дожидаясь конца своей
       // вспышки, и только после этого зона начинает расходиться.
       this.storm.reset();
-      // Порталы живут только на своей волне.
-      this.portalsValue = null;
       // Зона начинает гаснуть сразу, от текущей альфы.
       this.zone.beginClear();
       this.hooks.onWaveCleared?.(this.waves.wave);
@@ -292,8 +267,6 @@ export class WaveOrchestrator {
     this.bannerTimer = 0;
     this.toastClearTimer = 0;
     this.collapseAnnounced = false;
-    this.modifierValue = null;
-    this.portalsValue = null;
   }
 
   /**

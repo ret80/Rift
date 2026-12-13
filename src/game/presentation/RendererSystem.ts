@@ -39,7 +39,6 @@ import {
     renderZone,
     renderZoneReturnIndicator,
     renderZoneStorm,
-    renderArenaPortals,
 } from "./Renderers/ZoneRenderer";
 import { renderCurseAura } from "./Renderers/CurseAura";
 import type { Anchor } from "../ecs/systems/AnchorSystem";
@@ -77,7 +76,7 @@ export class RendererSystem {
       state, time,
       player, ship, aim, guns, shield,
       enemies, bullets, enemyBullets: ebullets, pickups, allyDrones: drones, beams,
-      zone: zoneState, storm, portals, curse, camera, view, lockedTargetId,
+      zone: zoneState, storm, curse, camera, view, lockedTargetId,
     } = scene;
 
     // Build render states — each renderer owns its transformation
@@ -109,7 +108,6 @@ export class RendererSystem {
         zoneState.phase, zoneState.shape
       ) : null,
       storm,
-      portals: portals ?? null,
       curse: curse ?? null,
       beams,
     };
@@ -146,7 +144,6 @@ export class RendererSystem {
       allyDrones,
       zone,
       storm,
-      portals,
       curse,
       beams,
     } = frame;
@@ -168,7 +165,6 @@ export class RendererSystem {
         R.setLayer("flat");
         renderZone(R, zone, time);
         if (storm) renderZoneStorm(R, storm, time);
-        if (portals) renderArenaPortals(R, portals, time);
         R.setLayer("scene");
       }
       this.drawRifts(R, time);

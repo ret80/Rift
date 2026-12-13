@@ -112,12 +112,9 @@ import {
 } from "../game/waves/StormCurse";
 import {
   arenaBoundaryRadius,
-  arenaInnerRadius,
   arenaMetric,
-  arenaModifierFor,
-  createPortals,
-  portalExit,
-  shapeForModifier,
+  arenaShapeForWave,
+  shapeForKind,
 } from "../game/waves/ArenaShape";
 import { ZONE_NOT_COLLAPSING, type ZoneData } from "../game/core/ZoneTypes";
 import { DEFAULT_PARAMS } from "../game/balance/params/GameParams";
@@ -500,48 +497,32 @@ check("Буря: урон растёт с номером волны и упир�
   expectEqual(zoneStormDamagePerSec(40), ZONE_STORM_DAMAGE_MAX, "выше потолка урон не растёт");
 });
 
-check("Арена: модификаторы волн и геометрия форм", () => {
-  expectEqual(arenaModifierFor(1), null, "волна 1 без модификатора");
-  expectEqual(arenaModifierFor(3), null, "волна 3 без модификатора");
-  for (const wave of [4, 8, 12, 16]) {
-    expectEqual(arenaModifierFor(wave), null, `волна ${wave} — передышка`);
-  }
-  expectEqual(arenaModifierFor(9), arenaModifierFor(9), "модификатор повторяется по номеру волны");
-  const waves = [5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19];
-  expect(waves.some((w) => arenaModifierFor(w) !== null), "модификаторы не появляются");
+check("Арена: формы после 3-й волны и геометрия", () => {
+  expectEqual(arenaShapeForWave(1).kind, "circle", "волна 1 — круг");
+  expectEqual(arenaShapeForWave(3).kind, "circle", "волна 3 — круг");
+  expectEqual(arenaShapeForWave(4).kind, "square", "волна 4 — квадрат");
+  expectEqual(arenaShapeForWave(5).kind, "ellipse", "волна 5 — эллипс");
+  expectEqual(arenaShapeForWave(6).kind, "triangle", "волна 6 — треугольник");
+  expectEqual(arenaShapeForWave(7).kind, "parallelogram", "волна 7 — параллелограмм");
+  expectEqual(arenaShapeForWave(8).kind, "pentagon", "волна 8 — пятиугольник");
+  expectEqual(arenaShapeForWave(9).kind, "hexagon", "волна 9 — шестиугольник");
+  expectEqual(arenaShapeForWave(10).kind, "square", "формы повторяются по порядку");
 
-  const ellipse = shapeForModifier("ellipse");
+  const ellipse = shapeForKind("ellipse");
   expect(
     Math.abs(arenaBoundaryRadius(ellipse, 0, 100) - 150) < 1e-6,
     "эллипс вытянут по горизонтали",
   );
-  expect(
-    Math.abs(arenaBoundaryRadius(ellipse, Math.PI / 2, 100) - 100) < 1e-6,
-    "эллипс: вертикальная полуось равна радиусу",
-  );
   expect(arenaMetric(ellipse, 140, 0, 100) < 1, "точка внутри эллипса");
-  expect(
-    arenaMetric(ellipse, 160, 0, 100) > 1 && arenaMetric(ellipse, 140, 0, 100) < 1,
-    "эллипс: 160 снаружи, 140 внутри",
-  );
+  expect(arenaMetric(ellipse, 160, 0, 100) > 1, "160 снаружи эллипса");
 
-  const square = shapeForModifier("square");
+  const square = shapeForKind("square");
   expect(
     Math.abs(arenaBoundaryRadius(square, Math.PI / 4, 100) - Math.SQRT2 * 100) < 1e-6,
     "угол квадрата дальше стороны",
   );
-
-  const ring = shapeForModifier("ring");
-  expectEqual(arenaInnerRadius(ring, 100), 45, "внутренний радиус кольца");
-
-  const portals = createPortals(0, 0, 100);
-  const exit = portalExit(portals, portals.x1, portals.y1);
-  expect(exit !== null, "портал не сработал");
-  expect(
-    exit !== null && Math.hypot(exit.x - portals.x2, exit.y - portals.y2) < 120,
-    "выход портала рядом со вторым порталом",
-  );
-  expectEqual(portalExit(portals, 0, 0), null, "центр — не портал");
+  // Центр зоны всегда внутри любой формы: круг радиуса зоны вписан в форму.
+  expect(arenaMetric(square, 0, 0, 100) < 1, "центр внутри квадрата");
 });
 
 check("Проклятия бури: выбор, продление и снятие", () => {

@@ -146,12 +146,6 @@ export function zoneStormDamagePerSec(wave: number): number {
 /** Скорость вращения сектора, рад/с: «стоять в кромке» нельзя. */
 export const ZONE_STORM_SPIN = 0.5;
 
-/**
- * Задержка сжатия на арене с модификатором «Сжатие»: арена начинает
- * схлопываться почти сразу, а не через 45 секунд боя.
- */
-export const ZONE_EARLY_COLLAPSE_DELAY = 2;
-
 export const ZONE_CLEAR_BANNER_DELAY = 1.5; // seconds before showing wave clear banner
 /** Сколько секунд баннер «волна зачищена» висит после появления. */
 export const ZONE_CLEAR_BANNER_HOLD = 2.0;

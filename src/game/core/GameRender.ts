@@ -41,7 +41,6 @@ export class GameRender {
       beams: world.beams,
       zone: world.zone,
       storm: ctx.waveOrchestrator.zoneState.active ? ctx.waveOrchestrator.stormState : null,
-      portals: ctx.waveOrchestrator.zoneState.active ? ctx.waveOrchestrator.portals : null,
       curse: ctx.world.stormCurseState?.id ?? null,
       camera: { x: pos.x, y: pos.y, zoom: pos.zoom },
       view: ctx.viewport,
