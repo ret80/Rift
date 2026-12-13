@@ -28,6 +28,11 @@ import {
   ZONE_BELT_TANGENT_GAIN,
   ZONE_WARNING_BAND,
 } from "../../balance";
+import {
+  arenaBoundaryRadius,
+  circleShape,
+  type ArenaShape,
+} from "../../waves/ArenaShape";
 
 export type BeltZoneProvider = () => {
   active: boolean;
@@ -35,6 +40,7 @@ export type BeltZoneProvider = () => {
   y: number;
   radius: number;
   targetRadius: number;
+  shape?: ArenaShape;
 };
 
 export class AsteroidBeltSystem extends PhasedSystem {
@@ -59,6 +65,7 @@ export class AsteroidBeltSystem extends PhasedSystem {
     if (!this.aspect) this.aspect = Aspect.for(this.ecs.engine).all(AsteroidComponent);
 
     const targetRadius = zone.radius + ZONE_WARNING_BAND * ZONE_BELT_BAND_FRACTION;
+    const shape = zone.shape ?? circleShape();
 
     // Первый проход — сколько камней уже захвачено (лимит пояса).
     let captured = 0;
@@ -77,6 +84,11 @@ export class AsteroidBeltSystem extends PhasedSystem {
       const dx = position.x - zone.x;
       const dy = position.y - zone.y;
       const dist = Math.hypot(dx, dy) || 1;
+      const angle = Math.atan2(dy, dx);
+      // Расстояние меряем вдоль луча к границе формы: пояс идёт по форме,
+      // а не по кругу радиуса зоны.
+      const boundaryAtTarget = arenaBoundaryRadius(shape, angle, targetRadius);
+      // nx/ny — направление луча, tx/ty — касательная к кругу.
       const nx = dx / dist;
       const ny = dy / dist;
       const tx = -ny;
@@ -85,10 +97,10 @@ export class AsteroidBeltSystem extends PhasedSystem {
       if (marker.beltState !== "captured") {
         // Камни внутри зоны выталкивает ZoneSystem/AsteroidField — не мешаем.
         if (dist < zone.radius + radius.r + 30) continue;
-        if (Math.abs(dist - targetRadius) > ZONE_BELT_ATTRACT_RANGE) continue;
+        if (Math.abs(dist - boundaryAtTarget) > ZONE_BELT_ATTRACT_RANGE) continue;
         if (captured >= ZONE_BELT_MAX_ROCKS) continue;
 
-        if (Math.abs(dist - targetRadius) <= ZONE_BELT_CAPTURE_BAND) {
+        if (Math.abs(dist - boundaryAtTarget) <= ZONE_BELT_CAPTURE_BAND) {
           marker.beltState = "captured";
           // Дорожку выбираем по ключу камня, а не по стороне подлёта:
           // иначе все камни приходят снаружи и попадают только на внешнюю.
@@ -99,7 +111,7 @@ export class AsteroidBeltSystem extends PhasedSystem {
           // Мягкое притяжение к кольцу без орбитального разгона.
           const radial = velocity.vx * nx + velocity.vy * ny;
           const accel = this.clampAccel(
-            (targetRadius - dist) * ZONE_BELT_SPRING - radial * ZONE_BELT_RADIAL_DAMPING,
+            (boundaryAtTarget - dist) * ZONE_BELT_SPRING - radial * ZONE_BELT_RADIAL_DAMPING,
           );
           velocity.vx += nx * accel * dt;
           velocity.vy += ny * accel * dt;
@@ -109,13 +121,15 @@ export class AsteroidBeltSystem extends PhasedSystem {
       }
 
       const lane = marker.beltLane;
-      const laneRadius = targetRadius + lane * ZONE_BELT_LANE_OFFSET;
+      const laneDist = boundaryAtTarget + lane * ZONE_BELT_LANE_OFFSET;
       const radial = velocity.vx * nx + velocity.vy * ny;
       const tangent = velocity.vx * tx + velocity.vy * ty;
 
       const radialAccel = this.clampAccel(
-        (laneRadius - dist) * ZONE_BELT_SPRING - radial * ZONE_BELT_RADIAL_DAMPING,
+        (laneDist - dist) * ZONE_BELT_SPRING - radial * ZONE_BELT_RADIAL_DAMPING,
       );
+      // Касательная круга ведёт камень вдоль границы: радиальное
+      // ускорение держит его на дорожке формы.
       const tangentAccel = this.clampAccel(
         (marker.beltDir * ZONE_BELT_ORBIT_SPEED - tangent) * ZONE_BELT_TANGENT_GAIN,
       );

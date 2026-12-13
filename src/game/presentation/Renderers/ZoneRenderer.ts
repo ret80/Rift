@@ -140,26 +140,21 @@ export function renderZone(
     return;
   }
 
-  // Арена не круг: контур строится по форме, а полоса рисуется штриховкой —
-  // заполненных полигонов в рендере нет.
-  R.polyline(outlinePoints(zone, shape, zr), true, rgba(C.zone, edgeAlpha));
-
+  // Арена не круг: контур строится по форме, полоса заливается между
+  // двумя контурами той же формы — как кольцо у круга.
+  const fill = ZONE_FILL_ALPHA * a;
+  const innerFill = fill * ZONE_FILL_INNER_MULT;
+  const midRadius = zr + band * ZONE_FILL_INNER_FADE;
+  const innerEdge = outlinePoints(zone, shape, zr);
+  const midEdge = outlinePoints(zone, shape, midRadius);
+  const outerEdge = band > 0.5 ? outlinePoints(zone, shape, zr + band) : innerEdge;
   if (band > 0.5) {
-    const hatch = ZONE_FILL_ALPHA * a * 1.6;
-    const steps = 48;
-    for (let i = 0; i < steps; i++) {
-      const angle = (Math.PI * 2 * i) / steps;
-      const rInner = arenaBoundaryRadius(shape, angle, zr);
-      const rOuter = arenaBoundaryRadius(shape, angle, zr + band);
-      R.pushLine(
-        zone.x + Math.cos(angle) * rInner,
-        zone.y + Math.sin(angle) * rInner,
-        zone.x + Math.cos(angle) * rOuter,
-        zone.y + Math.sin(angle) * rOuter,
-        rgba(C.zone, hatch),
-      );
-    }
-    R.polyline(outlinePoints(zone, shape, zr + band), true, rgba(C.zone, ZONE_OUTER_EDGE_ALPHA * a));
+    R.fillBand(innerEdge, midEdge, rgba(C.zone, innerFill), rgba(C.zone, innerFill));
+    R.fillBand(midEdge, outerEdge, rgba(C.zone, fill), rgba(C.zone, fill));
+  }
+  R.polyline(innerEdge, true, rgba(C.zone, edgeAlpha));
+  if (band > 0.5) {
+    R.polyline(outerEdge, true, rgba(C.zone, ZONE_OUTER_EDGE_ALPHA * a));
   }
 
   if (zone.dashRadius > 0) {

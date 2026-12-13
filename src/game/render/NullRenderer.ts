@@ -198,6 +198,25 @@ export class NullRenderer implements IRenderer {
     ctx.fill("evenodd");
   }
 
+  fillBand(innerPts: Array<[number, number]>, outerPts: Array<[number, number]>, _cInner: RGBA, cOuter: RGBA) {
+    this.stats.fills++;
+    const ctx = this.ctx;
+    if (!ctx || innerPts.length < 3 || outerPts.length !== innerPts.length) return;
+    const path = (pts: Array<[number, number]>) => {
+      pts.forEach(([x, y], i) => {
+        const [sx, sy] = this.toScreen(x, y);
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+    };
+    ctx.beginPath();
+    path(innerPts);
+    path(outerPts);
+    ctx.fillStyle = this.rgba(cOuter);
+    ctx.fill("evenodd");
+  }
+
   drawPolygon(x: number, y: number, angle: number, pts: Array<[number, number]>, c: RGBA, closed = true) {
     this.stats.polygons++;
     const cos = Math.cos(angle);

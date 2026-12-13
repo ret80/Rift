@@ -66,6 +66,16 @@ export interface IRenderer {
     cInner: RGBA, cOuter: RGBA, segs?: number
   ): void;
 
+  /**
+   * Залить полосу между двумя замкнутыми контурами.
+   * Цвет и альфа линейно интерполируются от внутреннего контура к внешнему.
+   */
+  fillBand(
+    innerPts: Array<[number, number]>,
+    outerPts: Array<[number, number]>,
+    cInner: RGBA, cOuter: RGBA
+  ): void;
+
   /** Добавить лазерный луч (светящийся квад с ядром и ореолом). */
   pushBeam(
     x1: number, y1: number, x2: number, y2: number,

@@ -584,6 +584,28 @@ export class PicoGLRenderer implements IRenderer {
     this.flushRing();
   }
 
+  fillBand(innerPts: Array<[number, number]>, outerPts: Array<[number, number]>, cInner: RGBA, cOuter: RGBA) {
+    if (!this.target() || innerPts.length < 3 || outerPts.length !== innerPts.length) return;
+    this.flush();
+    this.flushBeams();
+    if (this.ringCount + innerPts.length * 6 > MAX_RING_VERTS) this.flushRing();
+
+    for (let i = 0; i < innerPts.length; i++) {
+      const next = (i + 1) % innerPts.length;
+      const innerA = innerPts[i]!;
+      const innerB = innerPts[next]!;
+      const outerA = outerPts[i]!;
+      const outerB = outerPts[next]!;
+      this.pushRingVert(innerA[0], innerA[1], cInner);
+      this.pushRingVert(outerA[0], outerA[1], cOuter);
+      this.pushRingVert(innerB[0], innerB[1], cInner);
+      this.pushRingVert(outerA[0], outerA[1], cOuter);
+      this.pushRingVert(outerB[0], outerB[1], cOuter);
+      this.pushRingVert(innerB[0], innerB[1], cInner);
+    }
+    this.flushRing();
+  }
+
   private pushRingVert(x: number, y: number, c: RGBA) {
     if (this.ringCount * FLOATS_PER_RING_VERT + FLOATS_PER_RING_VERT > this.ringVerts.length) {
       this.flushRing();
