@@ -64,7 +64,6 @@ export default function App() {
       menuTrack: settings.menuTrack,
       combatTrack: settings.combatTrack,
       physicsEngine: settings.physicsEngine,
-      debugGod: settings.debugGod,
       urlDebug,
       urlWave,
       waveOverride,
@@ -79,6 +78,7 @@ export default function App() {
       },
       onPause: (p) => dispatch({ type: "SET_PAUSED", paused: p }),
       onTactical: (active) => dispatch({ type: "SET_TACTICAL", tactical: active }),
+      onGodChange: (on) => settings.setDebugGod(on),
       // Награды за волну начисляет мир; мастерская открывается по кнопке во время отсчёта.
       onWaveCleared: () => {},
       onDoctrineOffer: (offer) => dispatch({ type: "SET_DOCTRINE_OFFER", offer }),

@@ -26,7 +26,6 @@ export interface GameInitialSettings {
   menuTrack: MenuTrackId;
   combatTrack: CombatTrackId;
   physicsEngine: PhysicsEngineId;
-  debugGod: boolean;
   urlDebug: boolean;
   urlWave: number | null;
   /** Состав тестовой волны из `?test=...`; null — обычные волны. */
@@ -42,6 +41,8 @@ export interface GameLifecycleCallbacks {
   onPause: (p: boolean) => void;
   /** Тактический режим включён/выключен. */
   onTactical: (active: boolean) => void;
+  /** Отладочное бессмертие изменилось: UI синхронизирует плашку и меню. */
+  onGodChange: (on: boolean) => void;
   /** Волна зачищена — открыть ангар между волнами. */
   onWaveCleared: (wave: number) => void;
   /** Награда за босс-волну: выбор доктрины (null — выбор закрыт). */
@@ -108,6 +109,7 @@ export function useGameLifecycle(
       onStats: events.onStats,
       onPause: events.onPause,
       onTactical: events.onTactical,
+      onGodChange: events.onGodChange,
       onWaveCleared: events.onWaveCleared,
       onDoctrineOffer: events.onDoctrineOffer,
       onLegacyAward: events.onLegacyAward,
@@ -138,9 +140,11 @@ export function useGameLifecycle(
     gameRef.current = game;
     events.onReady(game);
 
-    // Восстановить god mode из персистентных настроек.
-    game.setDebugGod(initial.debugGod);
-
+    // Бессмертие НЕ восстанавливается из сохранённой настройки: раньше
+    // включённое один раз в отладке оно молча жило во всех следующих
+    // запусках, и игрок «почти не получал повреждений». Теперь бессмертие
+    // горит только в текущем запуске и только из ?debug или меню отладки;
+    // Игра сообщает смену обратно через onGodChange (синхронизация UI).
     if (initial.urlDebug) {
       game.setDebugGod(true);
     }

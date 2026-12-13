@@ -329,9 +329,7 @@ export function useGameActions(options: GameActionsOptions): GameActions {
     },
     toggleDebugFps: () => settings.setDebugFps(!settings.debugFps),
     toggleDebugGod: () => {
-      const next = !settings.debugGod;
-      settings.setDebugGod(next);
-      gameRef.current?.setDebugGod(next);
+      gameRef.current?.setDebugGod(!settings.debugGod);
     },
     toggleDebugInfiniteParts: () => {
       const next = !settings.debugInfiniteParts;

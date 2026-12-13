@@ -294,7 +294,10 @@ export class GameContext {
     });
 
     // Бессмертие из отладки должно дойти до мира: урон считают он и PlayerSystem.
-    this.debugSystem.onGodChange = (on) => this.world.setDebugGod(on);
+    this.debugSystem.onGodChange = (on) => {
+      this.world.setDebugGod(on);
+      this.hooks.onGodChange?.(on);
+    };
 
     console.info(`[Rift] seed ${this.seedSet.master}`);
 

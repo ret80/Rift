@@ -17,6 +17,8 @@ export interface Hooks {
   onPause: (p: boolean) => void;
   /** Тактический режим включён/выключен (мир стоит, доступны приказы). */
   onTactical?: (active: boolean) => void;
+  /** Отладочное бессмертие изменилось (меню, клавиша G или ?debug). */
+  onGodChange?: (on: boolean) => void;
   onGameOver: () => void;
   /** Волна зачищена — хост открывает ангар между волнами. */
   onWaveCleared?: (wave: number) => void;

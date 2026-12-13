@@ -25,7 +25,6 @@ export const STORAGE_KEYS = {
   combatTrack: "rift9_combat_track",
   physicsEngine: "rift9_physics_engine",
   debugFps: "rift9_debug_fps",
-  debugGod: "rift9_debug_god",
   debugWave: "rift9_debug_wave",
   debugSpeed: "rift9_debug_speed",
   debugZone: "rift9_debug_zone",
