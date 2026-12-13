@@ -49,6 +49,8 @@ export interface ScreenRouterProps {
   urlDebug: boolean;
   gameRef: MutableRefObject<Game | null>;
   settings: PersistentSettings;
+  /** Зеркало бессмертия из игры (источник правды — игра). */
+  godOn: boolean;
   actions: GameActions;
   /** Подключён ли геймпад. */
   isGamepad: boolean;
@@ -64,6 +66,7 @@ export function ScreenRouter(props: ScreenRouterProps) {
     urlDebug,
     gameRef,
     settings,
+    godOn,
     actions,
     isGamepad,
     gamepadNavRef,
@@ -117,7 +120,7 @@ export function ScreenRouter(props: ScreenRouterProps) {
       return (
         <DebugScreen
           fpsOn={settings.debugFps}
-          godOn={settings.debugGod}
+          godOn={godOn}
           startWave={settings.debugWave}
           tuning={settings.tuning}
           onChangeTuning={actions.changeDebugTuning}

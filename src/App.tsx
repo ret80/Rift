@@ -38,6 +38,8 @@ export default function App() {
   } = state;
 
   const settings = usePersistentSettings();
+  /** Зеркало бессмертия из игры для плашки HUD и меню отладки. */
+  const [godOn, setGodOn] = useState(false);
   const [best, setBest] = useState(0);
   /** Огонь игрока на тестовом уровне: сбрасывается в «включён» на входе. */
   const [testFireOn, setTestFireOn] = useState(true);
@@ -78,7 +80,7 @@ export default function App() {
       },
       onPause: (p) => dispatch({ type: "SET_PAUSED", paused: p }),
       onTactical: (active) => dispatch({ type: "SET_TACTICAL", tactical: active }),
-      onGodChange: (on) => settings.setDebugGod(on),
+      onGodChange: (on) => setGodOn(on),
       // Награды за волну начисляет мир; мастерская открывается по кнопке во время отсчёта.
       onWaveCleared: () => {},
       onDoctrineOffer: (offer) => dispatch({ type: "SET_DOCTRINE_OFFER", offer }),
@@ -238,6 +240,7 @@ export default function App() {
         urlDebug={urlDebug}
         gameRef={gameRef}
         settings={settings}
+        godOn={godOn}
         actions={actions}
         isGamepad={isGamepadConnected}
         gamepadNavRef={gamepadNavRef}
@@ -246,7 +249,7 @@ export default function App() {
       {screen === "game" && (
         <HudLayer
           store={hudStore}
-          godOn={settings.debugGod}
+          godOn={godOn}
           recordEnabled={urlRecord}
           onToggleRecord={actions.toggleRecording}
           onSetDroneOrder={actions.setDroneOrder}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { PickupKind } from "../game/balance";
 import { ALL_PICKUP_KINDS } from "../game/balance/drops";
 import { EnemyKind } from "../game/balance/enemies";
@@ -31,8 +31,6 @@ export interface PersistentSettings {
   setPhysicsEngine: (v: PhysicsEngineId) => void;
   debugFps: boolean;
   setDebugFps: (v: boolean) => void;
-  debugGod: boolean;
-  setDebugGod: (v: boolean) => void;
   debugWave: number;
   setDebugWave: (n: number) => void;
   /** Отладочные сдвиги параметров мира: профиль и ползунки. */
@@ -84,9 +82,6 @@ export function usePersistentSettings(): PersistentSettings {
   const setPhysicsEngine = (v: PhysicsEngineId) => setPhysicsEngineRaw(v);
 
   const [debugFps, setDebugFps] = usePersistedState(STORAGE_KEYS.debugFps, false);
-  // Бессмертие — только на текущий запуск. Раньше оно жило в localStorage
-  // и молча включалось при каждом старте (игрок не получал урона).
-  const [debugGod, setDebugGod] = useState<boolean>(false);
   const [debugWave, setDebugWave] = usePersistedState(STORAGE_KEYS.debugWave, 1);
   // Старые ключи debugSpeed/debugZone мигрируют в общий объект один раз.
   const [tuningRaw, setTuningRaw] = usePersistedState<DebugTuning>(
@@ -142,7 +137,6 @@ export function usePersistentSettings(): PersistentSettings {
     combatTrack, setCombatTrack,
     physicsEngine, setPhysicsEngine,
     debugFps, setDebugFps,
-    debugGod, setDebugGod,
     debugWave, setDebugWave,
     tuning, setTuning,
     debugInfiniteParts, setDebugInfiniteParts,
