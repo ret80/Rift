@@ -848,9 +848,6 @@ check("GameWorld использует переданный PlayerControls (custo
         return false;
       },
       shieldHeld: false,
-      consumeBoost() {
-        return false;
-      },
     };
 
     const driven = createHeadlessWorld({ seed: 90210, controls, physics });

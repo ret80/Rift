@@ -43,9 +43,4 @@ export class RecordingControls implements PlayerControls {
     if (consumed) this.onAbility();
     return consumed;
   }
-
-  /** Форсаж проксируется без записи: он не входит в формат интентов. */
-  consumeBoost(): boolean {
-    return this.inner.consumeBoost();
-  }
 }

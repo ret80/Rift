@@ -1,8 +1,8 @@
 /**
- * Экран помощи: управление, задача волны, форсаж, враги, бонусы, мастерская.
+ * Экран помощи: управление, задача волны, враги, бонусы, мастерская.
  *
  * Тексты описывают текущую реализацию, а не план: при изменении механик
- * (форсаж, якоря, ангар) правки обязаны попадать и сюда.
+ * (якоря, ангар) правки обязаны попадать и сюда.
  */
 
 export const ru = {
@@ -10,11 +10,10 @@ export const ru = {
   controls: "УПРАВЛЕНИЕ",
   move: "тяга корабля",
   fire: "левая кнопка — ручной огонь, правая — альтернативный огонь оружия",
-  boost: "форсаж: разгон при полном кольце (Shift или кнопка)",
   ability: "активная способность из бонуса (телепорт-подмена)",
   tactical: "тактический режим: мир замирает, приказ дронам можно сменить",
   pause: "пауза",
-  touch: "веди пальцем — движение; кнопка с молнией — форсаж",
+  touch: "веди пальцем — движение",
   gamepad: "геймпад: стик — движение, Start — пауза, A / B — выбор, LB / RB — вкладки",
   objective: "ЗАДАЧА",
   objectiveWaves:
@@ -29,15 +28,6 @@ export const ru = {
   objectiveWorkshop:
     "Во время отсчёта перед волной внизу появляется кнопка «МАСТЕРСКАЯ»: только она открывает " +
     "прокачку между волнами. Корпус восстанавливается сам за время отсчёта.",
-  boostTitle: "ФОРСАЖ",
-  boostBody:
-    "Кнопка серая и не работает, пока не набран заряд. Каждое убийство врага добавляет энергию — " +
-    "кольцо вокруг иконки заполняется. Когда кольцо полное, кнопка становится активной: нажми — " +
-    "и корабль разгоняется. Во время разгона энергия тратится и кольцо убывает. Когда энергия " +
-    "закончилась, форсаж выключается, и кнопка снова копит заряд убийствами.",
-  boostNumbers:
-    "12 убийств — полное кольцо. Полного заряда хватает на 3 секунды разгона (+45% скорости). " +
-    "Форсаж не даёт неуязвимости: уходить от огня всё равно нужно манёвром.",
   shieldLine: "активный щит (удержание, если куплен)",
   lockLine: "взять следующую цель в лок",
   shieldTitle: "АКТИВНЫЙ ЩИТ",
@@ -102,11 +92,10 @@ export const en: typeof ru = {
   controls: "CONTROLS",
   move: "ship thrust",
   fire: "left button — manual fire, right button — weapon alt-fire",
-  boost: "boost: acceleration at a full ring (Shift or button)",
   ability: "active ability from a bonus (quantum swap)",
   tactical: "tactical mode: the world freezes, drone orders can be changed",
   pause: "pause",
-  touch: "drag a finger — movement; the bolt button — boost",
+  touch: "drag a finger — movement",
   gamepad: "gamepad: stick — move, Start — pause, A / B — select, LB / RB — tabs",
   objective: "OBJECTIVE",
   objectiveWaves:
@@ -121,15 +110,6 @@ export const en: typeof ru = {
   objectiveWorkshop:
     "During the countdown before a wave a WORKSHOP button appears at the bottom: only it opens " +
     "upgrades between waves. The hull restores itself during the countdown.",
-  boostTitle: "BOOST",
-  boostBody:
-    "The button is grey and does nothing until the charge is full. Every enemy kill adds energy — " +
-    "the ring around the icon fills up. Once the ring is full the button becomes active: press it and " +
-    "the ship accelerates. While boosting the energy drains and the ring shrinks. When the energy runs " +
-    "out, boost switches off and the button starts collecting charge again.",
-  boostNumbers:
-    "12 kills fill the ring. A full ring gives 3 seconds of acceleration (+45% speed). " +
-    "Boost grants no invulnerability: you still dodge by moving.",
   shieldLine: "active shield (hold, if bought)",
   lockLine: "lock the next target",
   shieldTitle: "ACTIVE SHIELD",

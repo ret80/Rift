@@ -8,7 +8,6 @@
 import type { MutableRefObject } from "react";
 import { useEffect, useRef } from "react";
 import { useT } from "../i18n";
-import type { HudStore } from "./hud/HudStore";
 import type { BannerData, CountData, StatsData, ToastData } from "../game/types/ui";
 import type { DoctrineOffer } from "../game/meta/doctrines";
 import type { LegacyAward } from "../game/meta/legacy";
@@ -48,10 +47,6 @@ export interface GameOverlaysProps {
   onOpenWorkshop?: () => void;
   onVector: (active: boolean, x: number, y: number) => void;
   onPause: () => void;
-  /** Форсаж с тач-кнопки. */
-  onBoost: () => void;
-  /** Хранилище HUD (для индикации заряда форсажа на тач-кнопке). */
-  store?: HudStore;
   /** Ref для навигации геймпада (общий с ScreenRouter). */
   gamepadNavRef: MutableRefObject<GamepadNavHandlers>;
 }
@@ -198,8 +193,6 @@ export function GameOverlays(props: GameOverlaysProps) {
         <TouchControls
           onVector={props.onVector}
           onPause={props.onPause}
-          onDash={props.onBoost}
-          store={props.store!}
         />
       )}
 

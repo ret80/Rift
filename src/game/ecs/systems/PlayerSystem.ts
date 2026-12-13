@@ -6,9 +6,6 @@
  * бонусов под управлением BonusManager, поэтому система ничего о них
  * не знает: рендер и оружие читают бонусы напрямую из менеджера.
  *
- * Форсаж живёт здесь же: энергия копится за убийства, тратится на ускорение
- * и не восстанавливается сама.
- *
  * Множитель скорости приходит из персистентного апгрейда «скорость»,
  * задаётся через setSpeedMult().
  *
@@ -28,9 +25,6 @@ import { PlayerComponent } from '../components/PlayerComponent';
 import { trackTurnRate } from '../../aiming/AimSolver';
 import { lerpAngle as lerpAngleMath } from '../../math';
 import {
-  BOOST_DRAIN_PER_SECOND,
-  BOOST_GAIN_PER_KILL,
-  BOOST_SPEED_MULT,
   HULL_RESTORE_FRACTION,
   PLAYER_HIT_INVULN,
 } from '../../balance/player';
@@ -62,10 +56,6 @@ export class PlayerSystem extends PhasedSystem {
   /** Скорость игрока на прошлом кадре — для оценки угловой скорости курса. */
   private prevVx = 0;
   private prevVy = 0;
-  /** Накопленная энергия форсажа, 0..1 (1 — кнопка активна). */
-  private boost = 0;
-  /** Форсаж включён и тратит энергию прямо сейчас. */
-  private boostOn = false;
   /** Отладочное бессмертие: урон не доходит ни до корпуса, ни до щита. */
   private godMode = false;
 
@@ -84,11 +74,6 @@ export class PlayerSystem extends PhasedSystem {
     eventBus.subscribe('player_damaged', (event) => {
       const data = event.payload as { dmg: number; angle?: number };
       this.hit(data.dmg, data.angle);
-    });
-
-    // Убийства врагов заряжают форсаж.
-    eventBus.subscribe('enemy_killed', () => {
-      this.addBoostEnergy(BOOST_GAIN_PER_KILL);
     });
 
     // Subscribe to drone push events (soft avoidance)
@@ -117,17 +102,13 @@ export class PlayerSystem extends PhasedSystem {
     const ax = mv.x;
     const ay = mv.y;
 
-    // Форсаж: тратит накопленную энергию и ускоряет корабль. Порог ввода
-    // опрашивается каждый тик, чтобы нажатие без заряда не копилось.
-    this.updateBoost(dt);
-
     // Движение: ускорение, трение, ограничение скорости и доворот курса.
     this.updateMovement(
       ref,
       dt,
       ax,
       ay,
-      this.speedMult * this.curseSpeedMult * (this.boostOn ? BOOST_SPEED_MULT : 1),
+      this.speedMult * this.curseSpeedMult,
       this.getIntegrate(),
     );
 
@@ -210,38 +191,6 @@ export class PlayerSystem extends PhasedSystem {
     }
   }
 
-  /**
-   * Форсаж: включение при полном заряде и расход энергии, пока он активен.
-   * Когда заряд кончился — кнопка возвращается в режим накопления.
-   */
-  private updateBoost(dt: number): void {
-    const requested = this.controls.consumeBoost();
-    if (this.boostOn) {
-      this.boost = Math.max(0, this.boost - BOOST_DRAIN_PER_SECOND * dt);
-      if (this.boost <= 0) this.boostOn = false;
-      return;
-    }
-    if (requested && this.boost >= 1) {
-      this.boostOn = true;
-    }
-  }
-
-  /** Добавить энергию форсажа: убийства не копят её во время разгона. */
-  private addBoostEnergy(amount: number): void {
-    if (this.boostOn) return;
-    this.boost = Math.min(1, this.boost + amount);
-  }
-
-  /** Накопленная энергия форсажа, 0..1. */
-  get boostEnergy(): number {
-    return this.boost;
-  }
-
-  /** Активен ли форсаж сейчас. */
-  get boostActive(): boolean {
-    return this.boostOn;
-  }
-
   reset(): void {
     const ref = this.playerRefSource();
     if (!ref) return;
@@ -253,8 +202,6 @@ export class PlayerSystem extends PhasedSystem {
     ref.marker.turnRate = 0;
     this.prevVx = 0;
     this.prevVy = 0;
-    this.boost = 0;
-    this.boostOn = false;
     this.curseSpeedMult = 1;
   }
 
@@ -280,9 +227,9 @@ export class PlayerSystem extends PhasedSystem {
     this.speedMult = mult;
   }
 
-  /** Текущий предел скорости корабля с учётом прокачки и форсажа, px/с. */
+  /** Текущий предел скорости корабля с учётом прокачки, px/с. */
   getMaxSpeed(): number {
-    return this.params.maxSpeed * this.speedMult * this.curseSpeedMult * (this.boostOn ? BOOST_SPEED_MULT : 1);
+    return this.params.maxSpeed * this.speedMult * this.curseSpeedMult;
   }
 
   /** Множитель скорости от проклятия бури: «Замедление» ставит 0.6. */

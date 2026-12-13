@@ -1,5 +1,7 @@
 /**
  * Верхняя панель HUD и строка снаряжения.
+ *
+ * Рывок (форсаж, клавиша Shift, тач-кнопка) удалён из игры.
  */
 
 export const ru = {
@@ -38,7 +40,6 @@ export const ru = {
   recordStop: "ОСТАНОВИТЬ ЗАПИСЬ И СОХРАНИТЬ",
   recordSaved: "ЗАПИСЬ СОХРАНЕНА",
   tactical: "ТАКТИЧЕСКИЙ РЕЖИМ",
-  boost: "ФОРСАЖ",
   tacticalHint: "Мир остановлен. Приказ рою сохранится после возврата в бой.",
   dronesCount: "ДРОНЫ {n}",
   orderEscort: "ЭСКОРТ",
@@ -102,7 +103,6 @@ export const en: typeof ru = {
   recordStop: "STOP RECORDING AND SAVE",
   recordSaved: "RECORDING SAVED",
   tactical: "TACTICAL MODE",
-  boost: "BOOST",
   tacticalHint: "The world is frozen. The order persists after you return.",
   dronesCount: "DRONES {n}",
   orderEscort: "ESCORT",

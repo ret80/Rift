@@ -284,8 +284,6 @@ export default function App() {
         onOpenWorkshop={actions.openWorkshop}
         onVector={(active, x, y) => gameRef.current?.setTouch(active, x, y)}
         onPause={() => gameRef.current?.togglePause()}
-        onBoost={() => gameRef.current?.requestBoost()}
-        store={hudStore}
         gamepadNavRef={gamepadNavRef}
       />
     </div>

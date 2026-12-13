@@ -1,5 +1,5 @@
 /* ============================================================
-   Player balance — stats, colors, dashes, starfield, camera,
+   Player balance — stats, colors, starfield, camera,
    FPS, death animation.
 
    Параметры оружия (пушка, дроны, ракеты) живут в модуле
@@ -60,7 +60,7 @@ export const PLAYER_MAX_SPEED = playerMaxSpeed(DEFAULT_PARAMS);
  *
  * Базовая скорость дрона была ниже игрока (0.93), и рой безнадёжно отставал
  * от любого маневра. Ровно +5 % к скорости игрока: дрон догоняет прямую, но
- * форсаж и прокачка скорости всё ещё позволяют от него оторваться.
+ * прокачка скорости всё ещё позволяет от него оторваться.
  */
 export const DRONE_BASE_SPEED = PLAYER_MAX_SPEED * DEFAULT_PARAMS.enemy.speedFactor[EnemyKind.Drone];
 /**
@@ -166,21 +166,6 @@ export function shieldRegenPerSecond(level: number): number {
   const lv = Math.max(0, Math.min(SHIELD_REGEN_MAX_LEVEL, level));
   return SHIELD_REGEN_BASE * (1 + lv * SHIELD_REGEN_PER_LEVEL);
 }
-
-/* ------------------------------ форсаж ------------------------------ */
-
-/**
- * Прирост энергии форсажа за убийство врага (0..1).
- * 12 убийств заряжают кнопку полностью.
- */
-export const BOOST_GAIN_PER_KILL = 1 / 12;
-/**
- * Расход энергии форсажа в секунду: полного заряда хватает на 3 секунды.
- * Энергия не восстанавливается сама — только новыми убийствами.
- */
-export const BOOST_DRAIN_PER_SECOND = 1 / 3;
-/** Множитель скорости и тяги при активном форсаже. */
-export const BOOST_SPEED_MULT = 1.45;
 
 /* --------------------------- hitbox & graze --------------------------- */
 

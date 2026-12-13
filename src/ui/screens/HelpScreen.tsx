@@ -138,10 +138,6 @@ export default function HelpScreen(props: {
                 <span>— {t("help.fire")}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="kbd">Shift</span>
-                <span>— {t("help.boost")}</span>
-              </div>
-              <div className="flex items-center gap-2">
                 <span className="kbd">Q</span>
                 <span>— {t("help.shieldLine")}</span>
               </div>
@@ -172,12 +168,6 @@ export default function HelpScreen(props: {
               <p className="text-[13px] leading-5 text-[#c79bff]">{t("help.objectiveAnchors")}</p>
               <p className="text-[13px] leading-5 text-[#9db4d6]">{t("help.objectiveStorm")}</p>
               <p className="text-[13px] leading-5 text-[#9db4d6]">{t("help.objectiveWorkshop")}</p>
-            </div>
-
-            <Section title={t("help.boostTitle")} />
-            <div className="space-y-2">
-              <p className="text-[13px] leading-5 text-[#9db4d6]">{t("help.boostBody")}</p>
-              <p className="text-[13px] leading-5 text-[#ffb84d]">{t("help.boostNumbers")}</p>
             </div>
 
             <Section title={t("help.shieldTitle")} />

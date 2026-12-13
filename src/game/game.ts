@@ -310,11 +310,6 @@ export class Game {
     this.ctx.input.setTouch(active, x, y);
   }
 
-  /** Кнопка форсажа на тач-экране. */
-  requestBoost(): void {
-    this.ctx.input.pressVirtual("ShiftLeft");
-  }
-
   startRun(): void {
     this.ctx.startRun();
   }

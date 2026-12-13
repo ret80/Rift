@@ -76,8 +76,6 @@ export class GameRender {
       loadout: ctx.loadoutSystem.getSlots(),
       recording: ctx.recorder.status,
       droneOrder: ctx.world.droneOrder,
-      boostEnergy: ctx.playerSystem.boostEnergy,
-      boostActive: ctx.playerSystem.boostActive,
       anchors: ctx.world.anchorSystem.aliveCount(),
       outsideZone: ctx.waveOrchestrator.outsideZone,
       curse: ctx.world.stormCurseState,

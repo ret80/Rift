@@ -38,10 +38,6 @@ export interface HudData {
   recording: SessionRecorderStatus;
   /** Текущий приказ рою дронов (тактический режим). */
   droneOrder: DroneOrder;
-  /** Накопленная энергия форсажа (0..1). */
-  boostEnergy: number;
-  /** Активен ли форсаж сейчас. */
-  boostActive: boolean;
   /** Живые якоря-разломы (0 — цель волны отсутствует). */
   anchors: number;
   /** Игрок за краем арены и получает урон зоны. */
