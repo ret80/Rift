@@ -593,6 +593,11 @@ export class GameContext {
     this.debugSystem.setGodMode(on);
   }
 
+  /** Отладка: текущее бессмертие — единственный источник правды для UI. */
+  get isDebugGod(): boolean {
+    return this.debugSystem.isGodMode;
+  }
+
   /** Предложение доктрины после босс-волны; null — выбора нет. */
   get doctrineOffer(): DoctrineOffer | null {
     return this._doctrineOffer;

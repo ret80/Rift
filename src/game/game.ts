@@ -51,6 +51,11 @@ export class Game {
     this.ctx.setDebugGod(on);
   }
 
+  /** Текущее отладочное бессмертие в игре (источник правды для UI). */
+  get isDebugGod(): boolean {
+    return this.ctx.isDebugGod;
+  }
+
   setStartWave(wave: number): void {
     this.ctx.startWave = wave;
   }
