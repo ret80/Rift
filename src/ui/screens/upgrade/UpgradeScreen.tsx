@@ -36,6 +36,7 @@ import {
   type WeaponStatKey,
 } from "../../../game/upgrades";
 import type { WeaponId, WeaponLoadout } from "../../../game/weapons/Weapon";
+import { evolutionStatsMaxed, weaponEvolution } from "../../../game/weapons/Evolutions";
 import { SHIP_CATALOG, type ShipDef } from "../../../game/ships/ShipCatalog";
 import { useGamepadFocus } from "../../../hooks/useGamepadFocus";
 import { useT } from "../../../i18n";
@@ -67,6 +68,7 @@ type UpgradeAction =
   | { id: string; kind: "upgrade"; key: UpgradeKey }
   | { id: string; kind: "weapon"; weaponId: WeaponId }
   | { id: string; kind: "weaponStat"; weaponId: WeaponId; stat: WeaponStatKey }
+  | { id: string; kind: "evolve"; weaponId: WeaponId }
   | { id: string; kind: "drone"; droneId: DroneId }
   | { id: string; kind: "droneStat"; droneId: DroneId; stat: DroneStatKey };
 
@@ -109,6 +111,10 @@ function armoryActions(loadout: WeaponLoadout | null, ship: ShipDef): UpgradeAct
           stat: row.stat,
         });
       }
+    }
+    // Эволюция — следующий пункт фокуса, когда все линии орудия на максимуме.
+    if (weaponEvolution(weapon.id) && !entry.evolved && evolutionStatsMaxed(weapon.id, entry.model)) {
+      list.push({ id: `weapon:${weapon.id}:evolve`, kind: "evolve", weaponId: weapon.id });
     }
   }
   return list;
@@ -223,6 +229,10 @@ export function UpgradeScreen(props: {
     if (props.game?.upgradeWeaponStat(id, stat)) refresh();
   }, [props.game, refresh]);
 
+  const handleEvolve = useCallback((id: WeaponId) => {
+    if (props.game?.evolveWeapon(id)) refresh();
+  }, [props.game, refresh]);
+
   const handleBuyDrone = useCallback((id: DroneId) => {
     if (props.game?.purchaseDrone(id)) refresh();
   }, [props.game, refresh]);
@@ -282,6 +292,9 @@ export function UpgradeScreen(props: {
       case "weaponStat":
         handleBuyStat(action.weaponId, action.stat);
         break;
+      case "evolve":
+        handleEvolve(action.weaponId);
+        break;
       case "drone":
         handleBuyDrone(action.droneId);
         break;
@@ -289,7 +302,7 @@ export function UpgradeScreen(props: {
         handleBuyDroneStat(action.droneId, action.stat);
         break;
     }
-  }, [actions, focusIndex, handlePurchase, handleBuyWeapon, handleBuyStat, handleBuyDrone, handleBuyDroneStat]);
+  }, [actions, focusIndex, handlePurchase, handleBuyWeapon, handleBuyStat, handleEvolve, handleBuyDrone, handleBuyDroneStat]);
 
   // Регистрируем навигацию в общий ref: up/down — фокус, L/R и left/right — вкладки.
   useEffect(() => {
@@ -408,6 +421,7 @@ export function UpgradeScreen(props: {
               parts={parts}
               infinite={partsInfinite}
               loadout={loadout}
+              onEvolve={handleEvolve}
               weaponSlots={weaponSlots}
               usedWeaponSlots={usedWeaponSlots}
               lockedIds={lockedWeapons}

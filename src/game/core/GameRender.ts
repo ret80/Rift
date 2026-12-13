@@ -41,6 +41,8 @@ export class GameRender {
       beams: world.beams,
       zone: world.zone,
       storm: ctx.waveOrchestrator.zoneState.active ? ctx.waveOrchestrator.stormState : null,
+      portals: ctx.waveOrchestrator.zoneState.active ? ctx.waveOrchestrator.portals : null,
+      curse: ctx.world.stormCurseState?.id ?? null,
       camera: { x: pos.x, y: pos.y, zoom: pos.zoom },
       view: ctx.viewport,
     };
@@ -77,6 +79,7 @@ export class GameRender {
       boostActive: ctx.playerSystem.boostActive,
       anchors: ctx.world.anchorSystem.aliveCount(),
       outsideZone: ctx.waveOrchestrator.outsideZone,
+      curse: ctx.world.stormCurseState,
       threatLevel: ctx.world.threatLevel,
       testMode: ctx.testMode,
     });

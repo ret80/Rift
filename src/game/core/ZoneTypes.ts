@@ -3,6 +3,8 @@
  * Single source of truth for ZoneData definition.
  */
 
+import type { ArenaShape } from "../waves/ArenaShape";
+
 /** Sentinel value: zone is not collapsing */
 export const ZONE_NOT_COLLAPSING = -1;
 
@@ -33,4 +35,9 @@ export interface ZoneData {
   snapFlash: number;
   /** Текущая фаза зоны внутри волны. */
   phase: ZonePhase;
+  /**
+   * Форма арены и её поворот (модификаторы арены).
+   * Не задана — круглая арена без модификатора.
+   */
+  shape?: ArenaShape;
 }

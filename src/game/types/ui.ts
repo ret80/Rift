@@ -7,6 +7,7 @@ import type { LoadoutSlotData } from "../loadout/LoadoutTypes";
 import type { SessionRecorderStatus } from "../core/SessionRecord";
 import type { DroneOrder } from "../ecs/components/AllyDroneComponent";
 import type { ShieldRenderState } from "./render";
+import type { StormCurseId } from "../waves/StormCurse";
 
 /* ============================== HUD ============================== */
 
@@ -44,6 +45,8 @@ export interface HudData {
   anchors: number;
   /** Игрок за краем арены и получает урон зоны. */
   outsideZone: boolean;
+  /** Активное проклятие бури и остаток времени; null — проклятия нет. */
+  curse: { id: StormCurseId; remaining: number } | null;
   /** Выбранный уровень угрозы (0 — обычная сложность). */
   threatLevel: number;
   /** Идёт тестовый уровень из меню разработчика. */

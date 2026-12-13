@@ -170,31 +170,31 @@ export interface EnemyBaseDef {
 export const ENEMY_BASES: Record<EnemyKind, EnemyBaseDef> = {
   [EnemyKind.Drone]: {
     r: 10, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Drone], speed: DRONE_BASE_SPEED,
-    contactBase: 30, score: 10, boltBase: 0, mass: 0,
+    contactBase: 34, score: 10, boltBase: 0, mass: 0,
   },
   [EnemyKind.Hunter]: {
     r: 9, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Hunter], speed: HUNTER_SPEED,
-    contactBase: 32, score: 40, boltBase: 0, mass: 0,
+    contactBase: 36, score: 40, boltBase: 0, mass: 0,
   },
   [EnemyKind.Fighter]: {
     r: 13, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Fighter], speed: FIGHTER_BASE_SPEED,
-    contactBase: 9.1, score: 25, boltBase: 4.55, mass: 0,
+    contactBase: 12, score: 25, boltBase: 7, mass: 0,
   },
   [EnemyKind.Cruiser]: {
     r: 26, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Cruiser], speed: CRUISER_BASE_SPEED,
-    contactBase: 22, score: 60, boltBase: 12, mass: 0,
+    contactBase: 25, score: 60, boltBase: 16, mass: 0,
   },
   [EnemyKind.Carrier]: {
     r: 41, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Carrier], speed: CARRIER_BASE_SPEED,
-    contactBase: 26, score: 100, boltBase: 0, mass: 0,
+    contactBase: 30, score: 100, boltBase: 0, mass: 0,
   },
   [EnemyKind.Miner]: {
     r: 15, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Miner], speed: MINER_BASE_SPEED,
-    contactBase: 14, score: 55, boltBase: 0, mass: 0,
+    contactBase: 16, score: 55, boltBase: 0, mass: 0,
   },
   [EnemyKind.Boss]: {
     r: 54, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Boss], speed: CARRIER_BASE_SPEED * 0.9,
-    contactBase: 42, score: 1200, boltBase: 9, mass: 0,
+    contactBase: 46, score: 1200, boltBase: 12, mass: 0,
   },
   [EnemyKind.Mine]: {
     r: 7, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Mine], speed: 0,
@@ -202,36 +202,36 @@ export const ENEMY_BASES: Record<EnemyKind, EnemyBaseDef> = {
   },
   [EnemyKind.Needle]: {
     r: 11, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Needle], speed: HUNTER_SPEED * 0.9,
-    contactBase: 18, score: 60, boltBase: 16, mass: 0,
+    contactBase: 20, score: 60, boltBase: 20, mass: 0,
   },
   [EnemyKind.Shieldbearer]: {
     r: 16, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Shieldbearer], speed: CRUISER_BASE_SPEED * 0.8,
-    contactBase: 20, score: 70, boltBase: 0, mass: 0,
+    contactBase: 22, score: 70, boltBase: 0, mass: 0,
   },
   [EnemyKind.Harpooner]: {
     r: 14, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Harpooner], speed: FIGHTER_BASE_SPEED,
-    contactBase: 16, score: 50, boltBase: 6, mass: 0,
+    contactBase: 18, score: 50, boltBase: 9, mass: 0,
   },
   [EnemyKind.Splitter]: {
     r: 12, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Splitter], speed: SPLITTER_BASE_SPEED,
-    contactBase: 14, score: 30, boltBase: 0, mass: 0,
+    contactBase: 16, score: 30, boltBase: 0, mass: 0,
   },
   [EnemyKind.Jammer]: {
     r: 18, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Jammer], speed: CARRIER_BASE_SPEED * 0.6,
-    contactBase: 12, score: 80, boltBase: 0, mass: 0,
+    contactBase: 14, score: 80, boltBase: 0, mass: 0,
   },
   [EnemyKind.Vortex]: {
     r: 20, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Vortex], speed: CRUISER_BASE_SPEED * 0.7,
-    contactBase: 18, score: 90, boltBase: 10, mass: 0,
+    contactBase: 20, score: 90, boltBase: 13, mass: 0,
   },
   [EnemyKind.HiveMother]: {
     r: 44, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.HiveMother], speed: CARRIER_BASE_SPEED * 0.5,
-    contactBase: 30, score: 300, boltBase: 8, mass: 0,
+    contactBase: 34, score: 300, boltBase: 11, mass: 0,
   },
   [EnemyKind.Tractor]: {
     // Средний корпус и скорость: угроза в камне, а не в самом корабле.
     r: 17, hpBase: DEFAULT_PARAMS.enemy.hpBase[EnemyKind.Tractor], speed: CRUISER_BASE_SPEED * 1.24,
-    contactBase: 16, score: 75, boltBase: 0, mass: 0,
+    contactBase: 18, score: 75, boltBase: 0, mass: 0,
   },
 };
 
@@ -344,7 +344,7 @@ export const VORTEX_PERIOD = 4;
 /** Полуширина луча Вихря, радианы. */
 export const VORTEX_HALF_WIDTH = 0.14;
 /** Урон одного касания луча Вихря. */
-export const VORTEX_DAMAGE = 10;
+export const VORTEX_DAMAGE = 13;
 /** Пауза между касаниями луча Вихря, секунды. */
 export const VORTEX_HIT_CD = 0.55;
 /** Дистанция удержания Вихря, px. */

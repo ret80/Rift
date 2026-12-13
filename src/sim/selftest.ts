@@ -10,7 +10,17 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { GameWorld } from "../game/core/GameWorld";
 import { AFFIXES } from "../game/balance/affixes";
-import { EnemyKind, enemyDefFor } from "../game/balance";
+import {
+  EnemyKind,
+  ZONE_STORM_DAMAGE_MAX,
+  ZONE_STORM_BAND,
+  ZONE_STORM_DAMAGE_PER_SEC,
+  ZONE_STORM_MIN_WAVE,
+  ZONE_STORM_TIERS,
+  ZONE_STORM_TIER_DAMAGE,
+  enemyDefFor,
+  zoneStormDamagePerSec,
+} from "../game/balance";
 import { AgentControls, emptyPlayerIntent, type PlayerControls } from "../game/core/PlayerControls";
 import { SessionRecorder } from "../game/core/SessionRecorder";
 import {
@@ -62,7 +72,10 @@ import {
   MAX_DRONE_SLOTS,
   MAX_WEAPON_SLOTS,
   UPGRADE_TIERS,
+  WEAPON_STAT_MAX_LEVEL,
 } from "../game/upgrades";
+import { weaponEvolution } from "../game/weapons/Evolutions";
+import { copyWeaponLoadout } from "../game/loadout/snapshots";
 import { DOCTRINES, pickDoctrineOptions } from "../game/meta/doctrines";
 import {
   LEGACY_ARTIFACTS,
@@ -89,6 +102,21 @@ import {
 import { WaveOrchestrator } from "../game/waves/WaveOrchestrator";
 import { ZoneModel } from "../game/waves/ZoneModel";
 import { ZoneStorm } from "../game/waves/ZoneStorm";
+import {
+  STORM_CURSE_DURATION,
+  STORM_CURSE_IDS,
+  StormCurseMeter,
+  pickStormCurse,
+} from "../game/waves/StormCurse";
+import {
+  arenaBoundaryRadius,
+  arenaInnerRadius,
+  arenaMetric,
+  arenaModifierFor,
+  createPortals,
+  portalExit,
+  shapeForModifier,
+} from "../game/waves/ArenaShape";
 import { ZONE_NOT_COLLAPSING, type ZoneData } from "../game/core/ZoneTypes";
 import { DEFAULT_PARAMS } from "../game/balance/params/GameParams";
 import { WaveFlowSystem } from "../game/ecs/systems/WaveFlowSystem";
@@ -449,6 +477,145 @@ check("ZoneModel: сжатие рывками до −40 % радиуса и о�
     `радиус ${model.state.radius.toFixed(1)}, дно сжатия ${floor.toFixed(1)}`,
   );
   expectEqual(model.state.dashRadius, 0, "сжатие не остановилось на дне");
+});
+
+check("Буря: урон растёт с номером волны и упирается в потолок", () => {
+  expectEqual(
+    zoneStormDamagePerSec(ZONE_STORM_MIN_WAVE),
+    ZONE_STORM_DAMAGE_PER_SEC,
+    "на первой волне бури урон базовый",
+  );
+  expectEqual(
+    zoneStormDamagePerSec(ZONE_STORM_MIN_WAVE - 1),
+    ZONE_STORM_DAMAGE_PER_SEC,
+    "до бури урон не растёт",
+  );
+  expect(
+    zoneStormDamagePerSec(8) > zoneStormDamagePerSec(5),
+    "поздняя волна бьёт сильнее ранней",
+  );
+  expectEqual(zoneStormDamagePerSec(11), ZONE_STORM_DAMAGE_MAX, "потолок с 11-й волны");
+  expectEqual(zoneStormDamagePerSec(40), ZONE_STORM_DAMAGE_MAX, "выше потолка урон не растёт");
+});
+
+check("Арена: модификаторы волн и геометрия форм", () => {
+  expectEqual(arenaModifierFor(1), null, "волна 1 без модификатора");
+  expectEqual(arenaModifierFor(3), null, "волна 3 без модификатора");
+  for (const wave of [4, 8, 12, 16]) {
+    expectEqual(arenaModifierFor(wave), null, `волна ${wave} — передышка`);
+  }
+  expectEqual(arenaModifierFor(9), arenaModifierFor(9), "модификатор повторяется по номеру волны");
+  const waves = [5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19];
+  expect(waves.some((w) => arenaModifierFor(w) !== null), "модификаторы не появляются");
+
+  const ellipse = shapeForModifier("ellipse");
+  expect(
+    Math.abs(arenaBoundaryRadius(ellipse, 0, 100) - 150) < 1e-6,
+    "эллипс вытянут по горизонтали",
+  );
+  expect(
+    Math.abs(arenaBoundaryRadius(ellipse, Math.PI / 2, 100) - 100) < 1e-6,
+    "эллипс: вертикальная полуось равна радиусу",
+  );
+  expect(arenaMetric(ellipse, 140, 0, 100) < 1, "точка внутри эллипса");
+  expect(
+    arenaMetric(ellipse, 160, 0, 100) > 1 && arenaMetric(ellipse, 140, 0, 100) < 1,
+    "эллипс: 160 снаружи, 140 внутри",
+  );
+
+  const square = shapeForModifier("square");
+  expect(
+    Math.abs(arenaBoundaryRadius(square, Math.PI / 4, 100) - Math.SQRT2 * 100) < 1e-6,
+    "угол квадрата дальше стороны",
+  );
+
+  const ring = shapeForModifier("ring");
+  expectEqual(arenaInnerRadius(ring, 100), 45, "внутренний радиус кольца");
+
+  const portals = createPortals(0, 0, 100);
+  const exit = portalExit(portals, portals.x1, portals.y1);
+  expect(exit !== null, "портал не сработал");
+  expect(
+    exit !== null && Math.hypot(exit.x - portals.x2, exit.y - portals.y2) < 120,
+    "выход портала рядом со вторым порталом",
+  );
+  expectEqual(portalExit(portals, 0, 0), null, "центр — не портал");
+});
+
+check("Проклятия бури: выбор, продление и снятие", () => {
+  const meter = new StormCurseMeter();
+  expectEqual(meter.current, null, "сразу проклятия нет");
+
+  const options = { shieldOwned: true, weapons: 3 };
+  const id = pickStormCurse(5, 0, options);
+  expect(STORM_CURSE_IDS.includes(id), "выбор вне пула проклятий");
+  expectEqual(pickStormCurse(5, 0, options), id, "выбор воспроизводится по волне и удару");
+
+  // Бессмысленные проклятия не выбираются.
+  for (let strike = 0; strike < 40; strike++) {
+    expect(
+      pickStormCurse(7, strike, { shieldOwned: false, weapons: 3 }) !== "no_shield",
+      "без щита «Отказ щита» не выбирается",
+    );
+    expect(
+      pickStormCurse(7, strike, { shieldOwned: true, weapons: 1 }) !== "no_weapon",
+      "с одним орудием «Отказ оружия» не выбирается",
+    );
+  }
+
+  expectEqual(meter.hit(5, 0, options), true, "первый удар вешает проклятие");
+  expectEqual(meter.hit(5, 1, options), false, "повторный удар только продлевает");
+  expectEqual(meter.timeLeft, STORM_CURSE_DURATION, "длительность продлена");
+  expectEqual(meter.update(STORM_CURSE_DURATION / 2), false, "проклятие ещё живо");
+  expectEqual(meter.update(STORM_CURSE_DURATION), true, "проклятие истекло");
+  expectEqual(meter.current, null, "после истечения проклятия нет");
+
+  meter.hit(9, 0, options);
+  meter.clear();
+  expectEqual(meter.current, null, "clear снимает проклятие");
+});
+
+check("Буря: полоса делится на уровни, ближе к центру слабее", () => {
+  const radius = 600;
+  const zone: ZoneData = {
+    active: true, x: 0, y: 0,
+    radius, targetRadius: radius,
+    alpha: 1, collapseT: ZONE_NOT_COLLAPSING, dashRadius: 0, snapFlash: 0,
+    phase: "hold",
+  };
+  // Игрок стоит на луче 0°: удар попадает, когда сектор проходит мимо.
+  // Обе бури эволюционируют одинаково, поэтому разница — только в радиусе.
+  const edge = new ZoneStorm();
+  const deep = new ZoneStorm();
+  let edgeDamage = 0;
+  let deepDamage = 0;
+  const ticks = Math.round(60 / FIXED_DT);
+  for (let i = 0; i < ticks; i++) {
+    edge.update(FIXED_DT, zone, { x: radius * 0.98, y: 0 }, 100, 6, {
+      hitPlayerShielded: (amount) => { edgeDamage += amount; },
+    });
+    deep.update(FIXED_DT, zone, { x: radius * 0.66, y: 0 }, 100, 6, {
+      hitPlayerShielded: (amount) => { deepDamage += amount; },
+    });
+  }
+  const innermost = ZONE_STORM_TIER_DAMAGE[ZONE_STORM_TIERS - 1] ?? 1;
+  expect(edgeDamage > 0, "у края урон не нанесён");
+  expect(
+    Math.abs(deepDamage / edgeDamage - innermost) < 0.05,
+    `внутренняя полоса должна давать ${innermost} урона края: ${(deepDamage / edgeDamage).toFixed(2)}`,
+  );
+
+  // Полосы вплотную покрывают всю ширину угрозы, от края к центру.
+  const bands = edge.state.bands;
+  expectEqual(bands[0]?.to, 1, "внешняя полоса доходит до края зоны");
+  expect(
+    Math.abs((bands[bands.length - 1]?.from ?? 0) - (1 - ZONE_STORM_BAND)) < 1e-9,
+    "внутренняя полоса доходит до внутреннего края полосы угрозы",
+  );
+  for (let i = 1; i < bands.length; i++) {
+    expect(bands[i]?.to === bands[i - 1]?.from, "полосы идут вплотную");
+    expect(bands[i]!.mult < bands[i - 1]!.mult, "ближе к центру слабее");
+  }
 });
 
 check("ZoneStorm: работает после сжатия и молчит во время рывка", () => {
@@ -903,10 +1070,13 @@ check("compare: больше fireRate → DPS растёт на большинс
   // Волна выше стартовой и 20 с боя: на 1-й волне 24 врага умирают за
   // время прогона при любом темпе огня, и разница DPS схлопывается в ноль
   // не из-за баланса, а из-за нехватки целей.
-  const base = parseScenario({ ...smokeScenarioRaw(), startWave: 10 });
+  // Проклятия бури выключены: этот срез меряет темп огня, а случайное
+  // отключение оружия в среде добавляет шум и перекрывает разницу.
+  const base = parseScenario({ ...smokeScenarioRaw(), startWave: 10, stormCurses: false });
   const boosted = parseScenario({
     ...smokeScenarioRaw(),
     startWave: 10,
+    stormCurses: false,
     upgrades: { fireRate: 3 },
   });
   // 8 seed, а не 4: любая правка ИИ меняет последовательность бросков
@@ -1429,6 +1599,62 @@ check("Орудия: слоты упираются в потолок", () => {
   );
 });
 
+check("Слоты: доктрина не отнимает занятый слот посреди забега", () => {
+  const system = UpgradeSystem.create();
+  system.resetRun();
+  system.addParts(1_000_000);
+  const baseWeapon = system.getApplied("weaponSlots");
+  const baseDrone = system.getApplied("droneSlots");
+  system.setMetaBonuses(mergeMetaBonuses(noMetaBonuses(), { weaponSlots: 1, droneSlots: 1 }));
+  expectEqual(system.getApplied("weaponSlots"), baseWeapon + 1, "слот от доктрины");
+  // Занимаем все слоты, которые дала доктрина.
+  for (const id of WEAPON_IDS) system.purchaseWeapon(id);
+  system.purchaseDrone("scout");
+  system.purchaseDrone("scout");
+  const usedWeapons = system.getUsedWeaponSlots();
+  const usedDrones = system.getDroneTotalCount();
+  expectEqual(usedWeapons, baseWeapon + 1, "арсенал занял все слоты");
+  expectEqual(usedDrones, baseDrone + 1, "ангар занял все слоты");
+  // Новая доктрина без слотов заменяет старую — занятые места остаются.
+  system.setMetaBonuses(noMetaBonuses());
+  expectEqual(system.getApplied("weaponSlots"), usedWeapons, "слот оружия не пропал");
+  expectEqual(system.getApplied("droneSlots"), usedDrones, "слот дрона не пропал");
+  // Новый забег: пустой арсенал, базовые слоты.
+  system.resetRun();
+  expectEqual(system.getUsedWeaponSlots(), 1, "новый забег: только стартовое оружие");
+  expectEqual(system.getApplied("weaponSlots"), baseWeapon, "новый забег: слоты базовые");
+  expectEqual(system.getApplied("droneSlots"), baseDrone, "новый забег: слоты дронов базовые");
+});
+
+check("Эволюции: нужен максимум линий и цена в деталях", () => {
+  const system = UpgradeSystem.create();
+  system.resetRun();
+  system.addParts(1_000_000);
+  expectEqual(system.canEvolveWeapon("cannon"), false, "без максимума линий эволюция закрыта");
+
+  for (const stat of ["reload", "damage", "accuracy", "crit"] as const) {
+    for (let i = 0; i < WEAPON_STAT_MAX_LEVEL; i++) system.upgradeWeaponStat("cannon", stat);
+  }
+  expectEqual(system.canEvolveWeapon("cannon"), true, "все линии на максимуме");
+
+  const evolution = weaponEvolution("cannon");
+  expect(evolution !== null, "у пушки нет эволюции");
+  const before = system.getParts();
+  expectEqual(system.evolveWeapon("cannon"), true, "эволюция куплена");
+  expectEqual(before - system.getParts(), evolution!.cost, "цена эволюции списана");
+  expectEqual(system.isWeaponEvolved("cannon"), true, "флаг эволюции стоит");
+  expectEqual(system.canEvolveWeapon("cannon"), false, "повторно нельзя");
+  expectEqual(system.evolveWeapon("cannon"), false, "повторная покупка не проходит");
+  expectEqual(system.canEvolveWeapon("missile"), false, "некупленное орудие не эволюционирует");
+
+  // Снимок для UI и боя переносит флаг эволюции.
+  expectEqual(copyWeaponLoadout(system.loadout).cannon?.evolved, true, "снимок сохраняет эволюцию");
+
+  // Новый забег сбрасывает эволюцию вместе с арсеналом.
+  system.resetRun();
+  expectEqual(system.isWeaponEvolved("cannon"), false, "новый забег без эволюции");
+});
+
 check("Мета: доктрина и уровень угрозы меняют стартовые значения", () => {
   const baseHp = applyUpgrades(defaultUpgrades()).baseHp;
   const bulwark = DOCTRINES.find((doctrine) => doctrine.id === "bulwark");
@@ -1655,8 +1881,8 @@ check("Щит: активный сектор гасит удар в курс и 
   expect(shield.isActive(), "активный щит не включился");
   expect(shield.absorb(10, 0.3) === 0, "удар в сектор дошёл до корпуса");
   expect(
-    Math.abs(shield.absorb(10, Math.PI) - 9.5) < 1e-6,
-    "удар со спины должен гаситься только пассивно (5%)",
+    Math.abs(shield.absorb(10, Math.PI) - 9.7) < 1e-6,
+    "удар со спины должен гаситься только пассивно (3%)",
   );
   const before = shield.getEnergy();
   shield.process(1);

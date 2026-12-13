@@ -76,7 +76,7 @@
 ShipCatalog (hullMult, speedMult, слоты, стартовое оружие)
         │
         ├─ applyUpgrades(upgrades, meta, playerParams, ship) → AppliedUpgrades
-        │        ├─ baseHp   = (player.baseHp + 20×hull) × meta.hpMult × ship.hullMult
+        │        ├─ baseHp   = (player.baseHp + 12×hull) × meta.hpMult × ship.hullMult
         │        ├─ speedMult = (1 + 0.05×speed) × meta.speedMult × ship.speedMult
         │        ├─ weaponSlots = min(ship.base + guns + meta, ship.max)
         │        └─ droneSlots  = min(ship.base + drones + meta, ship.max)

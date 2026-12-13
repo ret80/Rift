@@ -33,6 +33,7 @@ import { PositionComponent } from "../components/PositionComponent";
 import { VelocityComponent } from "../components/VelocityComponent";
 import { RadiusComponent } from "../components/RadiusComponent";
 import type { EcsEngine } from "../EcsEngine";
+import { arenaBoundaryRadius, circleShape, type ArenaShape } from "../../waves/ArenaShape";
 
 /**
  * Базовая масса для нормализации тяги зоны.
@@ -41,7 +42,11 @@ import type { EcsEngine } from "../EcsEngine";
 const REF_MASS = 10;
 
 /** Источник активного состояния игровой зоны. */
-export type ZoneProvider = () => { active: boolean; x: number; y: number; radius: number };
+export type ZoneProvider = () => {
+  active: boolean; x: number; y: number; radius: number;
+  /** Форма арены: тяга держит врага внутри её границы, а не круга. */
+  shape?: ArenaShape;
+};
 
 export class ZoneEnemyPullSystem extends PhasedSystem {
   private aspect: Aspect | null = null;
@@ -70,7 +75,13 @@ export class ZoneEnemyPullSystem extends PhasedSystem {
       const dx = position.x - zone.x;
       const dy = position.y - zone.y;
       const dist = Math.hypot(dx, dy);
-      const limit = zone.radius - (radius.r || 15);
+      // Граница — по форме арены: на эллипсе и квадрате радиус разный.
+      const boundary = arenaBoundaryRadius(
+        zone.shape ?? circleShape(),
+        Math.atan2(dy, dx),
+        zone.radius,
+      );
+      const limit = boundary - (radius.r || 15);
       const penetration = dist - limit;
       if (penetration <= 0) continue;
 

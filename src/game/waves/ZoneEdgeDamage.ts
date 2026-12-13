@@ -23,6 +23,7 @@ import {
   ZONE_REENTRY_HYSTERESIS,
 } from "../balance";
 import type { ZoneData } from "../core/ZoneTypes";
+import { arenaMetric, circleShape } from "./ArenaShape";
 
 /** Длительность короткого тоста предупреждения (секунды). */
 const TOAST_CLEAR_SHORT = 1.5;
@@ -90,10 +91,13 @@ export class ZoneEdgeDamage {
 
     const dx = playerPos.x - zone.x;
     const dy = playerPos.y - zone.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
+    // Граница арены — не всегда круг: меряем в долях формы (эллипс, квадрат).
+    const metric = arenaMetric(zone.shape ?? circleShape(), dx, dy, zone.radius);
+    const exitLimit = 1 + ZONE_EXIT_EPSILON / zone.radius;
+    const backLimit = Math.max(0.2, 1 - ZONE_REENTRY_HYSTERESIS / zone.radius);
 
     if (!this.outside) {
-      if (dist > zone.radius + ZONE_EXIT_EPSILON) {
+      if (metric > exitLimit) {
         this.outside = true;
         this.tickTime = 0;
         this.warningTime = 0;
@@ -102,7 +106,7 @@ export class ZoneEdgeDamage {
         hooks.shakeScreen(ZONE_EDGE_SHAKE_STRENGTH, 0.2);
         hooks.onWarning?.();
       }
-    } else if (dist < zone.radius - ZONE_REENTRY_HYSTERESIS) {
+    } else if (metric < backLimit) {
       this.outside = false;
       this.tickTime = 0;
     }

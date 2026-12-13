@@ -154,6 +154,8 @@ export interface WeaponLoadoutEntry {
   owned: boolean;
   /** Уровни линий апгрейда оружия. */
   model: WeaponModelUpgrades;
+  /** Орудие эволюционировало (GDD §6.6). */
+  evolved?: boolean;
 }
 
 /** Персистентный арсенал игрока: модели всех видов оружия. */
@@ -180,6 +182,8 @@ export interface WeaponModifiers {
   model?: WeaponModelUpgrades;
   /** Снимок флота купленных дронов (для DroneWeapon). */
   droneFleet?: DroneFleetSpec;
+  /** Орудие эволюционировало: у него другой режим стрельбы. */
+  evolved?: boolean;
   /**
    * Персональная точность оружия: замещает общий шанс попадания,
    * если оружие поддерживает персональную точность (usesPersonalAccuracy).

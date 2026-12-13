@@ -51,6 +51,8 @@ export interface HeadlessRunConfig {
   paramProfile?: ParamProfileId;
   /** Пропустить отсчёт; по умолчанию true (headless). */
   skipCountdown?: boolean;
+  /** Проклятия бури; false — среда без них. */
+  stormCurses?: boolean;
   /** Пассивный рекордер забега. */
   recorder?: SessionRecorderPort;
   /** Фабрика агента игрока (получает seeded-поток `agent`). */
@@ -83,6 +85,7 @@ export function createHeadlessWorld(
     ports: nullPorts(createMemoryStorage(config.storage)),
     view: config.view,
     skipCountdown: config.skipCountdown ?? true,
+    stormCurses: config.stormCurses ?? true,
     testMode: config.testMode ?? true,
     balance: config.balance,
     paramProfile: config.paramProfile,

@@ -5,18 +5,21 @@
  * (разброс AimSolver), и только потом крит умножает урон одного попадания.
  * Промах критом быть не может.
  *
- * Шанс складывается из базового шанса оружия и линии прокачки `crit`
- * (по +4 % за уровень), но не превышает общего предела. Множитель задаёт
- * оружие: прокачка крита меняет только шанс.
+ * Шанс складывается из базового шанса оружия и линии прокачки `crit`.
+ * Линия крита тоже не линейная: накопленная доля уровня берётся из
+ * `weaponUpgradeShare`, поэтому первые уровни дают мало, а последний — больше
+ * всех. Шанс не превышает общего предела. Множитель задаёт оружие: прокачка
+ * крита меняет только шанс.
  */
 
 import type { Rng } from "../core/rng";
+import { weaponUpgradeShare } from "../upgrades";
 import type { WeaponId, WeaponModelUpgrades } from "./Weapon";
 
 /** Максимальный уровень линии крита. */
 export const CRIT_MAX_LEVEL = 5;
-/** Прирост шанса крита за уровень линии, доля. */
-export const CRIT_PER_LEVEL = 0.04;
+/** Максимальная прибавка к шансу крита на последнем уровне, доля. */
+export const CRIT_MAX_BONUS = 0.2;
 /** Предел шанса крита от всех источников, доля. */
 export const CRIT_MAX_CHANCE = 0.5;
 
@@ -45,7 +48,8 @@ function critLevel(model: WeaponModelUpgrades): number {
 export function weaponCritChance(id: WeaponId, model: WeaponModelUpgrades): number {
   const base = CRIT_BY_WEAPON[id];
   if (!base) return 0;
-  return Math.min(CRIT_MAX_CHANCE, base.chance + critLevel(model) * CRIT_PER_LEVEL);
+  const bonus = CRIT_MAX_BONUS * weaponUpgradeShare(critLevel(model));
+  return Math.min(CRIT_MAX_CHANCE, base.chance + bonus);
 }
 
 /** Множитель критического попадания оружия (1 — крита нет). */

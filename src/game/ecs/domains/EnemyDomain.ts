@@ -22,6 +22,8 @@ import {
   VOLATILE_RADIUS,
 } from "../../balance/affixes";
 import type { GameParams } from "../../balance/params/GameParams";
+import type { ZoneData } from "../../core/ZoneTypes";
+import type { ArenaPortals } from "../../waves/ArenaShape";
 import type { EventBus } from "../../core/EventBus";
 import type { Rng } from "../../core/rng";
 import type { AudioPort } from "../../core/WorldPorts";
@@ -87,6 +89,10 @@ export interface EnemySystemDeps {
   getPickupMagnetRadius?: () => number;
   /** Астероиды арены: притяжение тягачом и уклонение врагов. */
   getAsteroids?: () => AsteroidRef[];
+  /** Полное состояние зоны (форма арены для модификаторов). */
+  getZoneData?: () => ZoneData;
+  /** Порталы арены текущей волны; null — порталов нет. */
+  getArenaPortals?: () => ArenaPortals | null;
 }
 
 export class EnemyDomain {

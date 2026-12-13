@@ -77,11 +77,18 @@ import { loadSelectedShip } from "../ships/ShipStorage";
 import { loadInfiniteCredits, loadInfiniteParts } from "../economy/infinite";
 import { WaveFlowSystem } from "../ecs/systems/WaveFlowSystem";
 import { WaveOrchestrator } from "../waves/WaveOrchestrator";
+import type { ArenaShape } from "../waves/ArenaShape";
 import { ZoneSystem } from "../ecs/systems/ZoneSystem";
 import { anchorCountFor, waveTypeFor } from "../waves/WaveStateMachine";
 import { saveBestWave } from "../upgrades";
 import { t, type TKey } from "../../i18n";
 import type { PlayerSnapshot, WeaponId } from "../weapons/Weapon";
+import {
+  STORM_CURSE_SLOW_MULT,
+  StormCurseMeter,
+  pickCurseWeapon,
+  type StormCurseId,
+} from "../waves/StormCurse";
 import { WEAPON_CATALOG } from "../weapons/WeaponCatalog";
 import type { DroneId } from "../drones/Drone";
 import { WeaponManager } from "../weapons/WeaponManager";
@@ -159,6 +166,8 @@ export interface GameWorldConfig {
   view?: Partial<WorldView>;
   /** Пропустить обратный отсчёт (headless-прогоны). */
   skipCountdown?: boolean;
+  /** Проклятия бури; false — среда без них (балансовые прогоны). */
+  stormCurses?: boolean;
   /** Тестовый режим: без сохранений и начисления деталей. */
   testMode?: boolean;
   /** Явные множители баланса; при 1.0 поведение бит-в-бит прежнее. */
@@ -179,6 +188,14 @@ export interface GameWorldConfig {
    */
   agent?: (rng: Rng) => PlayerAgent;
 }
+
+/** Тост о проклятии бури. */
+const CURSE_TOAST: Record<StormCurseId, TKey> = {
+  slow: "hud.curse.slow",
+  no_weapon: "hud.curse.noWeapon",
+  no_shield: "hud.curse.noShield",
+  no_bonuses: "hud.curse.noBonuses",
+};
 
 export class GameWorld {
   readonly ports: WorldPorts;
@@ -277,6 +294,12 @@ export class GameWorld {
   private doctrineSystem: DoctrineSystem;
   /** Награда за босс-волну ждёт выбора; пока живо — следующая волна не начинается. */
   private doctrineOfferValue: DoctrineOffer | null = null;
+  /** Проклятие бури: тип и таймер. */
+  private readonly stormCurse = new StormCurseMeter();
+  /** Проклятия бури включены в этом мире. */
+  private readonly stormCursesEnabled: boolean;
+  /** Номер удара бури: выбирает тип проклятия детерминированно. */
+  private curseStrike = 0;
   /** Артефакт Наследия, выданный в этом забеге. */
   private legacySystem: LegacySystem;
   /** Карточка награды за первую зачищенную волну; пока жива — отсчёт ждёт. */
@@ -327,6 +350,7 @@ export class GameWorld {
     this.testMode = config.testMode ?? false;
     this.paramProfile = config.paramProfile ?? "default";
     this.balance = resolveBalanceOverrides(config.balance);
+    this.stormCursesEnabled = config.stormCurses ?? true;
     this.runSeed = config.runSeed;
     this.recorder = config.recorder ?? null;
     this.physicsEngineId = config.physics ?? "planck";
@@ -381,6 +405,8 @@ export class GameWorld {
       {
         getPlayer: () => this.getPlayerPosition(),
         getZoneBounds: () => this.getZoneBounds(),
+        getZoneData: () => this.waveOrchestrator.zoneState,
+        getArenaPortals: () => this.waveOrchestrator.portals,
         getIntegrate: () => !this.physics.integratesPositions,
         getPlayerMotion: () => this.getPlayerPosition(),
         isCombatActive: () => this.fsm.is("playing", "active"),
@@ -428,6 +454,8 @@ export class GameWorld {
         shakeScreen: (strength) => fxPort.addShake(strength),
         onWarning: () => this.ports.audio.playZoneWarning(),
         onWaveCleared: (wave) => {
+          // Проклятие не мешает зачистке и не уходит в следующую волну.
+          this.clearStormCurse();
           if (this.singleWaveTest) {
             // Не выходим сразу: даём зоне погаснуть и баннеру отыграть.
             this.testClearPending = true;
@@ -780,6 +808,9 @@ export class GameWorld {
       this.tickIndex++;
     }
 
+    // Проклятие бури тикает с миром: истечение возвращает кораблю всё.
+    if (this.stormCurse.update(FIXED_DT)) this.clearStormCurse();
+
     // Пояс астероидов — часть мира, а не презентации.
     this.asteroidField.update(FIXED_DT, this.asteroidEnv());
 
@@ -830,6 +861,7 @@ export class GameWorld {
    */
   startRun(): void {
     this.singleWaveTest = false;
+    this.clearStormCurse();
     // Незакрытый выбор доктрины не переживает новый забег.
     this.doctrineOfferValue = null;
     this.ports.hooks.onDoctrineOffer?.(null);
@@ -1278,6 +1310,78 @@ export class GameWorld {
     const afterShield = this.shieldSystem.absorb(amount);
     this.playerSystem.hitRaw(afterShield);
     this.eventBus.publish("player_zone_damaged", { dmg: afterShield, source: "zone_storm" });
+    // Удар бури вешает проклятие: среда отбирает не только корпус.
+    this.applyStormCurse();
+  }
+
+  /** Текущее проклятие бури (для HUD и рендера); null — его нет. */
+  get stormCurseState(): { id: StormCurseId; remaining: number } | null {
+    const id = this.stormCurse.current;
+    return id ? { id, remaining: this.stormCurse.timeLeft } : null;
+  }
+
+  /**
+   * Наложить или продлить проклятие от удара бури.
+   *
+   * Тип выбирается один раз на проклятие, а не каждый кадр: пока оно живо,
+   * новые удары только продлевают его.
+   */
+  private applyStormCurse(): void {
+    if (!this.stormCursesEnabled) return;
+    const wave = this.waveOrchestrator.wave;
+    const strike = this.curseStrike++;
+    const weapons = this.ownedCombatWeapons();
+    const fresh = this.stormCurse.hit(wave, strike, {
+      shieldOwned: this.shieldSystem.isOwned(),
+      weapons: weapons.length,
+    });
+    if (!fresh) return;
+    const id = this.stormCurse.current;
+    if (!id) return;
+    this.applyCurseEffects(id, weapons, wave, strike);
+    this.ports.hooks.onToast({ text: t(CURSE_TOAST[id]), color: "#c79bff" });
+  }
+
+  /** Применить эффект проклятия к системам корабля. */
+  private applyCurseEffects(
+    id: StormCurseId,
+    weapons: WeaponId[],
+    wave: number,
+    strike: number,
+  ): void {
+    this.playerSystem.setCurseSpeedMult(id === "slow" ? STORM_CURSE_SLOW_MULT : 1);
+    this.shieldSystem.setCurseDisabled(id === "no_shield");
+
+    // «Отказ оружия» берёт случайный слот; при одном орудии его не выбирают.
+    if (id === "no_weapon" && weapons.length > 1) {
+      const pick = weapons[pickCurseWeapon(wave, strike, weapons.length)]!;
+      this.weaponManager.setSuppressedWeapon(pick);
+    } else {
+      this.weaponManager.setSuppressedWeapon(null);
+    }
+
+    this.bonusManager.setSuppressed(id === "no_bonuses");
+    if (id === "no_bonuses") this.bonusManager.cancelAll();
+  }
+
+  /** Снять проклятие и вернуть кораблю все возможности. */
+  private clearStormCurse(): void {
+    this.stormCurse.clear();
+    this.playerSystem.setCurseSpeedMult(1);
+    this.shieldSystem.setCurseDisabled(false);
+    this.weaponManager.setSuppressedWeapon(null);
+    this.bonusManager.setSuppressed(false);
+  }
+
+  /** Купленные орудия (дрон — не орудийный слот). */
+  private ownedCombatWeapons(): WeaponId[] {
+    const loadout = this.upgradeSystem.loadout;
+    const ids: WeaponId[] = [];
+    for (const [id, entry] of Object.entries(loadout)) {
+      if (id === "drone") continue;
+      if (entry.owned) ids.push(id as WeaponId);
+    }
+    return ids;
   }
 
   /**
@@ -1458,9 +1562,15 @@ export class GameWorld {
   }
 
   /** Границы зоны для врагов/констрейнтов. */
-  getZoneBounds(): { x: number; y: number; radius: number; active: boolean; targetRadius: number } {
+  getZoneBounds(): {
+    x: number; y: number; radius: number; active: boolean; targetRadius: number;
+    shape?: ArenaShape;
+  } {
     const z = this.waveOrchestrator.zoneState;
-    return { x: z.x, y: z.y, radius: z.radius, active: z.active, targetRadius: z.targetRadius };
+    return {
+      x: z.x, y: z.y, radius: z.radius, active: z.active, targetRadius: z.targetRadius,
+      shape: z.shape,
+    };
   }
 
   /** Единое мировое сечение кадра (переиспользуемый буфер). */

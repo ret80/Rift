@@ -28,15 +28,18 @@
 import {
   ZONE_STORM_BAND,
   ZONE_STORM_CELLS,
-  ZONE_STORM_DAMAGE_PER_SEC,
   ZONE_STORM_DURATION,
   ZONE_STORM_MIN_WAVE,
   ZONE_STORM_PERIOD,
   ZONE_STORM_SECTOR,
   ZONE_STORM_SPIN,
   ZONE_STORM_TELEGRAPH,
+  ZONE_STORM_TIERS,
+  ZONE_STORM_TIER_DAMAGE,
+  zoneStormDamagePerSec,
 } from "../balance";
 import type { ZoneData } from "../core/ZoneTypes";
+import { arenaMetric, circleShape, type ArenaShape } from "./ArenaShape";
 
 /** Фаза бури: покой, телеграф, удар. */
 export type ZoneStormPhase = "idle" | "telegraph" | "active";
@@ -59,6 +62,21 @@ export interface ZoneStormSegment {
   cells: number;
 }
 
+/**
+ * Одна полоса бури: внешняя бьёт сильнее, внутренняя слабее.
+ *
+ * Границы даны в долях радиуса зоны, как и метрика арены: одна и та же
+ * запись работает и для урона, и для рендера на любой форме арены.
+ */
+export interface ZoneStormBand {
+  /** Внутренняя граница полосы, доля радиуса зоны. */
+  from: number;
+  /** Внешняя граница полосы, доля радиуса зоны. */
+  to: number;
+  /** Множитель урона полосы: 1 — у края зоны. */
+  mult: number;
+}
+
 /** Снимок бури для рендера и HUD. */
 export interface ZoneStormState {
   /** Буря в текущем кадре видна (телеграф или удар). */
@@ -71,12 +89,20 @@ export interface ZoneStormState {
   segments: ZoneStormSegment[];
   /** Раскладка зон по кольцу (для отладки и тестов). */
   layout: ZoneStormLayout;
-  /** Внутренний радиус полосы, px. */
+  /** Внутренний радиус всей полосы угрозы, px. */
   innerRadius: number;
   /** Внешний радиус полосы (совпадает с краем зоны), px. */
   outerRadius: number;
+  /**
+   * Полосы бури от края к центру.
+   *
+   * Первая полоса идёт от края зоны внутрь, каждая следующая слабее.
+   */
+  bands: ZoneStormBand[];
   /** Прогресс телеграфа 0..1 (для пульсации). */
   telegraph: number;
+  /** Форма арены: полоса идёт вдоль её границы. */
+  shape: ArenaShape;
 }
 
 export interface ZoneStormHooks {
@@ -116,7 +142,9 @@ function emptyState(): ZoneStormState {
     layout: 1,
     innerRadius: 0,
     outerRadius: 0,
+    bands: [],
     telegraph: 0,
+    shape: circleShape(),
   };
 }
 
@@ -199,6 +227,7 @@ export class ZoneStorm {
       this.stateValue.active = false;
       this.stateValue.phase = "idle";
       this.stateValue.telegraph = 0;
+      this.stateValue.bands = [];
       this.phase = "idle";
       this.timer = this.idleTime;
       return;
@@ -221,6 +250,8 @@ export class ZoneStorm {
       this.phase === "idle" ? [] : this.buildSegments(this.strikeAngle, this.layout);
     this.stateValue.innerRadius = inner;
     this.stateValue.outerRadius = zone.radius;
+    this.stateValue.bands = this.buildBands();
+    this.stateValue.shape = zone.shape ?? circleShape();
     this.stateValue.telegraph =
       this.phase === "telegraph"
         ? 1 - Math.max(0, this.timer) / ZONE_STORM_TELEGRAPH
@@ -228,16 +259,42 @@ export class ZoneStorm {
 
     if (this.phase !== "active") return;
 
-    // Удар: игрок в полосе кромки и внутри сектора.
+    // Удар: игрок в полосе кромки и внутри сектора. Полоса меряется в
+    // долях формы арены, поэтому работает и на эллипсе, и на квадрате.
     const dx = playerPos.x - zone.x;
     const dy = playerPos.y - zone.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < inner || dist > zone.radius) return;
+    const metric = arenaMetric(zone.shape ?? circleShape(), dx, dy, zone.radius);
+    if (metric < 1 - ZONE_STORM_BAND || metric > 1) return;
 
     const angle = Math.atan2(dy, dx);
     if (!this.stateValue.segments.some((segment) => withinSegment(angle, segment))) return;
 
-    hooks.hitPlayerShielded(playerMaxHp * ZONE_STORM_DAMAGE_PER_SEC * dt);
+    // Полоса, в которой стоит игрок: у края урон полный, ближе к центру слабее.
+    // Полосы идут от края к центру, поэтому первая найденная — самая сильная.
+    const band = this.stateValue.bands.find((b) => metric >= b.from);
+    // Урон растёт с номером волны: кромка не должна оставаться безопасной.
+    const amount = playerMaxHp * zoneStormDamagePerSec(wave) * (band?.mult ?? 1) * dt;
+    hooks.hitPlayerShielded(amount);
+  }
+
+  /**
+   * Полосы бури от края к центру.
+   *
+   * Каждая полоса занимает ZONE_STORM_BAND / ZONE_STORM_TIERS радиуса.
+   * Первая примыкает к границе зоны, последняя доходит до общего
+   * внутреннего края полосы угрозы.
+   */
+  private buildBands(): ZoneStormBand[] {
+    const width = ZONE_STORM_BAND / ZONE_STORM_TIERS;
+    const bands: ZoneStormBand[] = [];
+    for (let i = 0; i < ZONE_STORM_TIERS; i++) {
+      bands.push({
+        from: 1 - width * (i + 1),
+        to: 1 - width * i,
+        mult: ZONE_STORM_TIER_DAMAGE[i] ?? 1,
+      });
+    }
+    return bands;
   }
 
   /**

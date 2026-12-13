@@ -19,6 +19,7 @@ import { ThreatDirector } from "../../ai/ThreatDirector";
 import { EnemyAvoidance, type IEnemyAvoidance } from "../../ai/EnemyAvoidance";
 import { AsteroidAvoidance } from "../../ai/AsteroidAvoidance";
 import type { EnemyDef } from "../../balance";
+import type { ArenaShape } from "../../waves/ArenaShape";
 import { DEFAULT_PARAMS, type GameParams } from "../../balance/params/GameParams";
 import {
     AFFIXES,
@@ -74,7 +75,11 @@ export type EnemyPlayerSource = () => {
   maxHp?: number;
 };
 /** Источник границ игровой зоны. */
-export type ZoneBoundsSource = () => { x: number; y: number; radius: number; active: boolean; targetRadius: number };
+export type ZoneBoundsSource = () => {
+  x: number; y: number; radius: number; active: boolean; targetRadius: number;
+  /** Форма арены: модификаторы «Эллипс», «Квадрат», «Кольцо». */
+  shape?: ArenaShape;
+};
 /** Флаг: должна ли система сама интегрировать скорость (true в custom-режиме). */
 export type IntegrateSource = () => boolean;
 

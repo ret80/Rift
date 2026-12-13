@@ -8,6 +8,7 @@
  */
 
 import type { ZonePhase } from "./ZoneTypes";
+import type { ArenaShape } from "../waves/ArenaShape";
 import type {
   AsteroidRef,
   BeamRef,
@@ -35,6 +36,8 @@ export interface ZoneWorld {
   snapFlash: number;
   /** Фаза зоны внутри волны. */
   phase: ZonePhase;
+  /** Форма арены (модификаторы волны); не задана — круг. */
+  shape?: ArenaShape;
 }
 
 /** Камера: позиция и масштаб мировых координат. */

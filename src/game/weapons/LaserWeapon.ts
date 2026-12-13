@@ -25,7 +25,7 @@ import { rollCrit } from "./Crit";
 import { mpsToPx } from "../balance/units";
 
 /** Базовый урон лазера. */
-const LASER_DMG = 20;
+const LASER_DMG = 17;
 /** Интервал между выстрелами в секундах. */
 const LASER_FIRE_CD = 0.7;
 /** Время жизни визуального луча, секунды. */
@@ -48,6 +48,8 @@ const LASER_ALT_DAMAGE = 0.7;
 const LASER_LEAD_SPEED = mpsToPx(1120);
 /** Перезарядка широкого луча, секунды. */
 const LASER_ALT_CD = 1.3;
+/** Эволюция «Призма»: сколько целей пробивает луч. */
+const LASER_EVOLVED_PIERCE = 3;
 
 export class LaserWeapon implements Weapon {
   readonly id: WeaponId = "laser";
@@ -74,6 +76,8 @@ export class LaserWeapon implements Weapon {
   private critChance = 0;
   /** Множитель критического попадания. */
   private critMult = 1;
+  /** Орудие эволюционировало: луч пробивает несколько целей. */
+  private evolved = false;
 
   reset(): void {
     this.owned = false;
@@ -85,6 +89,7 @@ export class LaserWeapon implements Weapon {
     this.personalAccuracy = null;
     this.critChance = 0;
     this.critMult = 1;
+    this.evolved = false;
   }
 
   isAvailable(): boolean {
@@ -167,6 +172,7 @@ export class LaserWeapon implements Weapon {
     if (mods.accuracy != null) this.personalAccuracy = mods.accuracy;
     if (mods.critChance != null) this.critChance = mods.critChance;
     if (mods.critMult != null) this.critMult = mods.critMult;
+    if (mods.evolved != null) this.evolved = mods.evolved;
   }
 
   /** Ближайший живой враг, не занятый другим лучом. */
@@ -233,35 +239,38 @@ export class LaserWeapon implements Weapon {
     const muzzleX = ctx.player.x + dx * LASER_MUZZLE_OFFSET;
     const muzzleY = ctx.player.y + dy * LASER_MUZZLE_OFFSET;
 
-    // Луч останавливается на ближайшем враге, через которого проходит,
-    // либо на максимальном запасе длины (зона его больше не обрезает).
+    // Цели на линии, ближайшие первыми. Обычный луч бьёт одну, эволюция
+    // «Призма» пробивает несколько подряд.
     const maxDist = LASER_BEAM_LENGTH;
-    let hitEnemy: EnemyRef | null = null;
-    let hitDist = maxDist;
+    const hits: Array<{ enemy: EnemyRef; dist: number }> = [];
     for (const e of ctx.enemies) {
       if (e.marker.dead) continue;
       const dist = rayCircleEntryDistance(muzzleX, muzzleY, dx, dy, e.position.x, e.position.y, e.radius.r);
-      if (dist == null || dist > hitDist) continue;
-      hitDist = dist;
-      hitEnemy = e;
+      if (dist == null || dist > maxDist) continue;
+      hits.push({ enemy: e, dist });
     }
+    hits.sort((a, b) => a.dist - b.dist);
+
     // Якорь — такая же преграда, как враг: луч обрывается и на нём.
-    let hitAnchor: AnchorTarget | null = null;
+    let anchorDist: number | null = null;
     if (anchor) {
       const dist = rayCircleEntryDistance(muzzleX, muzzleY, dx, dy, anchor.x, anchor.y, anchor.radius);
-      if (dist != null && dist <= hitDist) {
-        hitDist = dist;
-        hitEnemy = null;
-        hitAnchor = anchor;
-      }
+      if (dist != null && dist <= maxDist) anchorDist = dist;
     }
 
-    // Крит бросается на состоявшееся попадание луча.
-    const crit = rollCrit(ctx.rng, this.critChance, this.critMult);
-    if (hitEnemy) {
-      ctx.damageEnemy(hitEnemy, LASER_DMG * this.damageMult * crit);
-    } else if (hitAnchor) {
-      ctx.damageAnchor(hitAnchor.id, LASER_DMG * this.damageMult * crit);
+    // Крит бросается на каждое состоявшееся попадание луча.
+    let hitDist = maxDist;
+    const first = hits[0] ?? null;
+    if (anchor && anchorDist != null && (!first || anchorDist <= first.dist)) {
+      hitDist = anchorDist;
+      ctx.damageAnchor(anchor.id, LASER_DMG * this.damageMult * rollCrit(ctx.rng, this.critChance, this.critMult));
+    } else if (first) {
+      const stop = this.evolved ? Math.min(LASER_EVOLVED_PIERCE, hits.length) : 1;
+      for (let i = 0; i < stop; i++) {
+        const hit = hits[i]!;
+        ctx.damageEnemy(hit.enemy, LASER_DMG * this.damageMult * rollCrit(ctx.rng, this.critChance, this.critMult));
+      }
+      hitDist = hits[stop - 1]!.dist;
     }
 
     ctx.addBeam({

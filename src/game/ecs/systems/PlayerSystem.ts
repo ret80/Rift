@@ -31,6 +31,7 @@ import {
   BOOST_DRAIN_PER_SECOND,
   BOOST_GAIN_PER_KILL,
   BOOST_SPEED_MULT,
+  HULL_RESTORE_FRACTION,
   PLAYER_HIT_INVULN,
 } from '../../balance/player';
 import { DEFAULT_PARAMS } from '../../balance/params/GameParams';
@@ -49,6 +50,8 @@ export class PlayerSystem extends PhasedSystem {
   private controls: PlayerControls;
   /** Постоянный множитель скорости из апгрейдов. */
   private speedMult = 1;
+  /** Множитель скорости от проклятия бури (1 — проклятия нет). */
+  private curseSpeedMult = 1;
   /** Параметры движения из профиля мира, уже в px/с и px/с². */
   private params: PlayerMotion = playerMotion(DEFAULT_PARAMS);
   /** Энергетический щит: блокирует часть урона. */
@@ -124,7 +127,7 @@ export class PlayerSystem extends PhasedSystem {
       dt,
       ax,
       ay,
-      this.speedMult * (this.boostOn ? BOOST_SPEED_MULT : 1),
+      this.speedMult * this.curseSpeedMult * (this.boostOn ? BOOST_SPEED_MULT : 1),
       this.getIntegrate(),
     );
 
@@ -252,6 +255,7 @@ export class PlayerSystem extends PhasedSystem {
     this.prevVy = 0;
     this.boost = 0;
     this.boostOn = false;
+    this.curseSpeedMult = 1;
   }
 
   // ---- HP (базовый LifeComponent) ----
@@ -278,7 +282,12 @@ export class PlayerSystem extends PhasedSystem {
 
   /** Текущий предел скорости корабля с учётом прокачки и форсажа, px/с. */
   getMaxSpeed(): number {
-    return this.params.maxSpeed * this.speedMult * (this.boostOn ? BOOST_SPEED_MULT : 1);
+    return this.params.maxSpeed * this.speedMult * this.curseSpeedMult * (this.boostOn ? BOOST_SPEED_MULT : 1);
+  }
+
+  /** Множитель скорости от проклятия бури: «Замедление» ставит 0.6. */
+  setCurseSpeedMult(mult: number): void {
+    this.curseSpeedMult = Number.isFinite(mult) && mult > 0 ? mult : 1;
   }
 
   /** Параметры движения (скорость, ускорение, трение) в единицах физики. */
@@ -376,15 +385,18 @@ export class PlayerSystem extends PhasedSystem {
   }
 
   /**
-   * Плавно восстановить корпус к максимуму за оставшееся время отсчёта.
+   * Плавно восстановить часть корпуса за оставшееся время отсчёта.
    * Вызывается каждый тик CountdownSystem, пока идёт отсчёт перед волной.
+   *
+   * Пауза лечит только HULL_RESTORE_FRACTION недостающего корпуса, а не весь
+   * запас: накопленный в волне урон должен оставаться угрозой.
    */
   restoreHpDuringCountdown(dt: number, remaining: number): void {
     const ref = this.playerRefSource();
     if (!ref || remaining <= 0) return;
     const missing = ref.life.max - ref.life.remaining;
     if (missing <= 0) return;
-    const amount = (missing / remaining) * dt;
+    const amount = ((missing * HULL_RESTORE_FRACTION) / remaining) * dt;
     ref.life.remaining = Math.min(ref.life.max, ref.life.remaining + amount);
   }
 

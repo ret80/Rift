@@ -42,7 +42,7 @@ const CANNON_LEAD_TIME = 0.85;
 /** Время жизни снаряда: дальность / скорость. */
 const CANNON_BULLET_LIFE = BULLET_RANGE_PLAYER / CANNON_BULLET_SPEED;
 /** Базовый урон снаряда пушки. */
-const CANNON_BULLET_DMG = 14;
+const CANNON_BULLET_DMG = 12;
 /** Интервал между выстрелами в секундах. */
 const CANNON_FIRE_CD = 0.455;
 /** Максимальное число стволов пушки. */
@@ -63,6 +63,12 @@ const CANNON_ALT_SPEED = mpsToPx(1040);
 const CANNON_ALT_LIFE = 0.3;
 /** Перезарядка альтернативного залпа, секунды. */
 const CANNON_ALT_CD = 1.3;
+/** Эволюция «Шторм»: пуль в веере на ствол. */
+const CANNON_EVOLVED_FAN = 3;
+/** Полушаг веера эволюции, радианы. */
+const CANNON_EVOLVED_SPREAD = 0.1;
+/** Множитель урона одной пули веера: суммарно веер сильнее одиночного выстрела. */
+const CANNON_EVOLVED_DAMAGE = 0.6;
 
 export class CannonWeapon implements Weapon {
   readonly id: WeaponId = "cannon";
@@ -87,6 +93,8 @@ export class CannonWeapon implements Weapon {
   private critChance = 0;
   /** Множитель критического попадания. */
   private critMult = 1;
+  /** Орудие эволюционировало: каждый ствол стреляет веером. */
+  private evolved = false;
 
   reset(): void {
     this.owned = true;
@@ -97,6 +105,7 @@ export class CannonWeapon implements Weapon {
     this.personalAccuracy = null;
     this.critChance = 0;
     this.critMult = 1;
+    this.evolved = false;
   }
 
   isAvailable(): boolean {
@@ -146,6 +155,7 @@ export class CannonWeapon implements Weapon {
     if (mods.accuracy != null) this.personalAccuracy = mods.accuracy;
     if (mods.critChance != null) this.critChance = mods.critChance;
     if (mods.critMult != null) this.critMult = mods.critMult;
+    if (mods.evolved != null) this.evolved = mods.evolved;
   }
 
   /** Полная перезарядка пушки при текущем темпе стрельбы. */
@@ -195,19 +205,25 @@ export class CannonWeapon implements Weapon {
     const turret = this.turretAngle(ctx);
     // Разброс стволов: при автонаведении он уже внесён упреждающим расчётом.
     const spread = ctx.aim.target ? 0 : CANNON_MANUAL_SPREAD;
+    // Эволюция «Шторм»: каждый ствол бьёт веером из трёх пуль.
+    const fan = this.evolved ? CANNON_EVOLVED_FAN : 1;
+    const dmgMult = this.evolved ? CANNON_EVOLVED_DAMAGE : 1;
 
     for (let i = 0; i < barrels; i++) {
       const barrelAngle = turret + (ctx.rng.next() - 0.5) * 2 * spread;
       const offset = CANNON_BARREL_OFFSETS[i] ?? 0;
-      ctx.addBullet({
-        x: ctx.player.x + Math.cos(turret) * 14 - Math.sin(turret) * offset,
-        y: ctx.player.y + Math.sin(turret) * 14 + Math.cos(turret) * offset,
-        vx: Math.cos(barrelAngle) * CANNON_BULLET_SPEED,
-        vy: Math.sin(barrelAngle) * CANNON_BULLET_SPEED,
-        life: CANNON_BULLET_LIFE,
-        dmg: CANNON_BULLET_DMG * this.damageMult,
-        crit: { chance: this.critChance, mult: this.critMult },
-      });
+      for (let j = 0; j < fan; j++) {
+        const pelletAngle = barrelAngle + (j - (fan - 1) / 2) * CANNON_EVOLVED_SPREAD;
+        ctx.addBullet({
+          x: ctx.player.x + Math.cos(turret) * 14 - Math.sin(turret) * offset,
+          y: ctx.player.y + Math.sin(turret) * 14 + Math.cos(turret) * offset,
+          vx: Math.cos(pelletAngle) * CANNON_BULLET_SPEED,
+          vy: Math.sin(pelletAngle) * CANNON_BULLET_SPEED,
+          life: CANNON_BULLET_LIFE,
+          dmg: CANNON_BULLET_DMG * this.damageMult * dmgMult,
+          crit: { chance: this.critChance, mult: this.critMult },
+        });
+      }
     }
 
     ctx.onFired(this.id);

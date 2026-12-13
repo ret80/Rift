@@ -31,7 +31,7 @@ const FLAK_SPEED = mpsToPx(840);
 /** Время жизни осколка: небольшая дальность. */
 const FLAK_LIFE = 0.45;
 /** Урон одного осколка. */
-const FLAK_DAMAGE = 9;
+const FLAK_DAMAGE = 8;
 /** Перезарядка картечи, секунды. */
 const FLAK_COOLDOWN = 0.8;
 /** Разброс осколков внутри конуса (ловкость ручного прицела). */
@@ -50,6 +50,10 @@ const FLAK_MUZZLE_OFFSET = 12;
 const FLAK_LEAD_SPEED = mpsToPx(1120);
 /** Горизонт упреждения, секунды. */
 const FLAK_LEAD_TIME = 0.5;
+/** Эволюция «Ураган»: широкий конус и больше осколков. */
+const FLAK_EVOLVED_PELLETS = 12;
+const FLAK_EVOLVED_CONE = Math.PI / 3;
+const FLAK_EVOLVED_DAMAGE = 0.75;
 
 export class FlakWeapon implements Weapon {
   readonly id: WeaponId = "flak";
@@ -74,6 +78,8 @@ export class FlakWeapon implements Weapon {
   private critChance = 0;
   /** Множитель критического попадания. */
   private critMult = 1;
+  /** Орудие эволюционировало: конус 120° и вдвое больше осколков. */
+  private evolved = false;
 
   reset(): void {
     this.owned = false;
@@ -84,6 +90,7 @@ export class FlakWeapon implements Weapon {
     this.personalAccuracy = null;
     this.critChance = 0;
     this.critMult = 1;
+    this.evolved = false;
   }
 
   isAvailable(): boolean {
@@ -135,6 +142,7 @@ export class FlakWeapon implements Weapon {
     if (mods.accuracy != null) this.personalAccuracy = mods.accuracy;
     if (mods.critChance != null) this.critChance = mods.critChance;
     if (mods.critMult != null) this.critMult = mods.critMult;
+    if (mods.evolved != null) this.evolved = mods.evolved;
   }
 
   /** Точность картечи: персональная из арсенала или общий апгрейд. */
@@ -170,11 +178,13 @@ export class FlakWeapon implements Weapon {
   /** Конус картечи: осколки расходятся веером, у каждого — своя судьба. */
   private fireCone(ctx: WeaponContext): void {
     const base = this.aimAngle(ctx);
-    const dmg = FLAK_DAMAGE * this.damageMult;
-    const step = FLAK_PELLETS > 1 ? (FLAK_CONE * 2) / (FLAK_PELLETS - 1) : 0;
+    const pellets = this.evolved ? FLAK_EVOLVED_PELLETS : FLAK_PELLETS;
+    const cone = this.evolved ? FLAK_EVOLVED_CONE : FLAK_CONE;
+    const dmg = FLAK_DAMAGE * this.damageMult * (this.evolved ? FLAK_EVOLVED_DAMAGE : 1);
+    const step = pellets > 1 ? (cone * 2) / (pellets - 1) : 0;
 
-    for (let i = 0; i < FLAK_PELLETS; i++) {
-      const coneAngle = base + (i - (FLAK_PELLETS - 1) / 2) * step;
+    for (let i = 0; i < pellets; i++) {
+      const coneAngle = base + (i - (pellets - 1) / 2) * step;
       const angle = coneAngle + (ctx.rng.next() - 0.5) * 2 * FLAK_JITTER;
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);

@@ -39,7 +39,9 @@ import {
     renderZone,
     renderZoneReturnIndicator,
     renderZoneStorm,
+    renderArenaPortals,
 } from "./Renderers/ZoneRenderer";
+import { renderCurseAura } from "./Renderers/CurseAura";
 import type { Anchor } from "../ecs/systems/AnchorSystem";
 
 /* ============================== config ============================== */
@@ -75,7 +77,7 @@ export class RendererSystem {
       state, time,
       player, ship, aim, guns, shield,
       enemies, bullets, enemyBullets: ebullets, pickups, allyDrones: drones, beams,
-      zone: zoneState, storm, camera, view, lockedTargetId,
+      zone: zoneState, storm, portals, curse, camera, view, lockedTargetId,
     } = scene;
 
     // Build render states — each renderer owns its transformation
@@ -104,9 +106,11 @@ export class RendererSystem {
         zoneState.active, zoneState.x, zoneState.y,
         zoneState.radius, zoneState.targetRadius, zoneState.alpha,
         zoneState.collapseT, zoneState.dashRadius, zoneState.snapFlash,
-        zoneState.phase
+        zoneState.phase, zoneState.shape
       ) : null,
       storm,
+      portals: portals ?? null,
+      curse: curse ?? null,
       beams,
     };
 
@@ -142,6 +146,8 @@ export class RendererSystem {
       allyDrones,
       zone,
       storm,
+      portals,
+      curse,
       beams,
     } = frame;
 
@@ -162,6 +168,7 @@ export class RendererSystem {
         R.setLayer("flat");
         renderZone(R, zone, time);
         if (storm) renderZoneStorm(R, storm, time);
+        if (portals) renderArenaPortals(R, portals, time);
         R.setLayer("scene");
       }
       this.drawRifts(R, time);
@@ -171,6 +178,8 @@ export class RendererSystem {
       renderAllyDrones(R, allyDrones, time, player);
       if (player && state !== "dying" && state !== "over") {
         renderPlayer(R, player, time);
+        // Проклятие бури видно на самом корабле, а не только в HUD.
+        if (curse) renderCurseAura(R, player.x, player.y, time);
       }
       renderBullets(R, bullets, ebullets);
       this.drawBeams(R, beams, time);

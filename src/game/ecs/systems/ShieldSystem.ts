@@ -78,6 +78,8 @@ export class ShieldSystem extends PhasedSystem {
   private activeOn = false;
   /** Направление сектора активного щита, радианы. */
   private activeAngle = 0;
+  /** Проклятие «Отказ щита»: щит не гасит урон и не копит энергию. */
+  private curseDisabled = false;
 
   constructor() {
     super(Phase.Upkeep);
@@ -113,7 +115,18 @@ export class ShieldSystem extends PhasedSystem {
 
   /** Процент блокируемого урона (0..1). Без купленного щита — 0. */
   getBlockPercent(): number {
-    return this.owned ? shieldBlockPercent(this.blockLevel) : 0;
+    return this.owned && !this.curseDisabled ? shieldBlockPercent(this.blockLevel) : 0;
+  }
+
+  /** Проклятие «Отказ щита». */
+  setCurseDisabled(on: boolean): void {
+    this.curseDisabled = on;
+    if (on) this.activeOn = false;
+  }
+
+  /** Щит отключён проклятием. */
+  isCurseDisabled(): boolean {
+    return this.curseDisabled;
   }
 
   /** Текущая скорость восстановления энергии, единиц в секунду. */
@@ -154,7 +167,8 @@ export class ShieldSystem extends PhasedSystem {
    */
   setActive(held: boolean, angle: number): void {
     this.activeAngle = angle;
-    this.activeOn = this.owned && held && this.overloadT <= 0 && this.energy > 0;
+    this.activeOn =
+      this.owned && !this.curseDisabled && held && this.overloadT <= 0 && this.energy > 0;
   }
 
   /** Снимок для рендера и HUD. */
@@ -195,7 +209,9 @@ export class ShieldSystem extends PhasedSystem {
    * Возвращает урон, который должен дойти до корпуса.
    */
   absorb(dmg: number, impactAngle?: number): number {
-    if (dmg <= 0 || !this.owned || this.overloadT > 0 || this.energy <= 0) return dmg;
+    if (dmg <= 0 || !this.owned || this.curseDisabled || this.overloadT > 0 || this.energy <= 0) {
+      return dmg;
+    }
 
     if (this.activeOn && impactAngle !== undefined && this.blocksAngle(impactAngle)) {
       this.flashT = SHIELD_FLASH_TIME;
@@ -236,6 +252,8 @@ export class ShieldSystem extends PhasedSystem {
 
   process(dt: number): void {
     if (!this.owned) return;
+    // Под проклятием щит не восстанавливается, но и не теряет заряд.
+    if (this.curseDisabled) return;
     if (this.flashT > 0) this.flashT = Math.max(0, this.flashT - dt);
     if (this.overloadT > 0) {
       this.activeOn = false;
@@ -263,4 +281,5 @@ export class ShieldSystem extends PhasedSystem {
     this.overloadT = 0;
     this.flashT = 0;
     this.activeOn = false;
+    this.curseDisabled = false;
   }}

@@ -45,7 +45,7 @@ const MISSILE_HOMING_DELAY_REAR = 0.25;
 /** Время жизни ракеты: 3.5с минус 15% запаса хода. */
 const MISSILE_LIFE = 3.5 * 0.85;
 /** Урон ракеты. */
-const MISSILE_DMG = 55;
+const MISSILE_DMG = 48;
 /** Скорость поворота ракеты, рад/сек. */
 const MISSILE_TURN_RATE = 3.0;
 /** Интервал между пусками ракет, секунды: ракетница ведёт редкий огонь. */
@@ -62,6 +62,10 @@ const MISSILE_ALT_SALVO = 3;
 const MISSILE_ALT_DAMAGE = 0.6;
 /** Перезарядка залпа, секунды. */
 const MISSILE_ALT_CD = 2.4;
+/** Эволюция «Рой»: ракет в одном пуске. */
+const MISSILE_EVOLVED_SALVO = 3;
+/** Множитель урона одной ракеты роя: залп сильнее одиночного пуска. */
+const MISSILE_EVOLVED_DAMAGE = 0.7;
 
 export class MissileWeapon implements Weapon {
   readonly id: WeaponId = "missile";
@@ -90,6 +94,8 @@ export class MissileWeapon implements Weapon {
   private critChance = 0;
   /** Множитель критического попадания. */
   private critMult = 1;
+  /** Орудие эволюционировало: пуск даёт три ракеты. */
+  private evolved = false;
 
   reset(): void {
     this.owned = false;
@@ -102,6 +108,7 @@ export class MissileWeapon implements Weapon {
     this.damageMult = 1;
     this.critChance = 0;
     this.critMult = 1;
+    this.evolved = false;
   }
 
   isAvailable(): boolean {
@@ -156,8 +163,17 @@ export class MissileWeapon implements Weapon {
     const anchor = target ? null : this.anchorInRange(ctx);
     if (!target && !anchor) return;
 
-    this.fire(ctx, target, anchor);
-    this.port = this.port === 0 ? 1 : 0;
+    if (this.evolved) {
+      // Рой: три ракеты за пуск, каждая слабее одиночной.
+      for (let i = 0; i < MISSILE_EVOLVED_SALVO; i++) {
+        this.fire(ctx, target, anchor, MISSILE_EVOLVED_DAMAGE, false);
+        this.port = this.port === 0 ? 1 : 0;
+      }
+      ctx.onFired(this.id);
+    } else {
+      this.fire(ctx, target, anchor);
+      this.port = this.port === 0 ? 1 : 0;
+    }
     this.cooldown = (MISSILE_LAUNCH_INTERVAL * this.reloadMult) / ctx.bonuses.rateMult;
   }
 
@@ -193,6 +209,7 @@ export class MissileWeapon implements Weapon {
     if (mods.damageMult != null) this.damageMult = mods.damageMult;
     if (mods.critChance != null) this.critChance = mods.critChance;
     if (mods.critMult != null) this.critMult = mods.critMult;
+    if (mods.evolved != null) this.evolved = mods.evolved;
   }
 
   /** Якорь-разлом в пределах дистанции наведения (иначе ракета не долетит). */

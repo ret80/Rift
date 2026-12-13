@@ -24,6 +24,8 @@ import {
 
 export class BonusManager extends PhasedSystem {
   private bonuses: BonusRegistryData;
+  /** Проклятие «Сброс бонусов»: новые пикапы подбираются, но не работают. */
+  private suppressed = false;
 
   constructor() {
     super(Phase.Upkeep);
@@ -39,6 +41,7 @@ export class BonusManager extends PhasedSystem {
 
   /** Сброс всех бонусов — начало забега. */
   reset(): void {
+    this.suppressed = false;
     for (const bonus of Object.values(this.bonuses)) {
       bonus.reset();
     }
@@ -51,7 +54,21 @@ export class BonusManager extends PhasedSystem {
   applyPickup(kind: PickupKind): void {
     const id = bonusIdForPickup(kind);
     if (!id) return;
+    // Под проклятием пикап расходуется, но эффект не включается.
+    if (this.suppressed) return;
     this.bonuses[id]?.activate();
+  }
+
+  /** Снять все активные бонусы (проклятие «Сброс бонусов»). */
+  cancelAll(): void {
+    for (const bonus of Object.values(this.bonuses)) {
+      bonus.reset();
+    }
+  }
+
+  /** Проклятие «Сброс бонусов»: пока true, новые бонусы не включаются. */
+  setSuppressed(on: boolean): void {
+    this.suppressed = on;
   }
 
   /** Снимок бонусов для модуля оружия (множитель темпа, стволы). */

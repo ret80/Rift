@@ -1,11 +1,20 @@
 import React from "react";
-import { useT } from "../i18n";
+import { useT, type TKey } from "../i18n";
+import type { StormCurseId } from "../game/waves/StormCurse";
 import type { DroneOrder } from "../game/ecs/components/AllyDroneComponent";
 import { Icon } from "./components/Icon";
 import { LoadoutBar } from "./components/LoadoutBar";
 import { RecordButton } from "./components/RecordButton";
 import { useHudData, type HudStore } from "./hud/HudStore";
 import { formatTime } from "./utils/formatTime";
+
+/** Подписи проклятий бури для HUD. */
+const CURSE_LABEL: Record<StormCurseId, TKey> = {
+  slow: "hud.curse.slow",
+  no_weapon: "hud.curse.noWeapon",
+  no_shield: "hud.curse.noShield",
+  no_bonuses: "hud.curse.noBonuses",
+};
 
 /** Доля прочности с цветом: норма → предупреждение → критично. */
 function hullColor(fraction: number): string {
@@ -195,6 +204,27 @@ export function HudLayer(props: {
               <line x1="12" y1="9" x2="12" y2="14" strokeLinecap="round" />
               <circle cx="12" cy="17" r="1" fill="#ff3b52" stroke="none" />
             </svg>
+          </div>
+        </div>
+      )}
+
+      {/* проклятие бури: тип и остаток, фиолетовый чип под предупреждением зоны */}
+      {data?.curse && (
+        <div
+          className="absolute left-2 sm:left-4"
+          style={{ top: "calc(env(safe-area-inset-top) + 152px)" }}
+        >
+          <div
+            className="flex h-8 items-center gap-2 border border-[#c79bff]/60 bg-[#120a1a]/85 px-2 text-[9px] tracking-[0.12em] text-[#d9c2ff]"
+            role="status"
+            aria-label={t(CURSE_LABEL[data.curse.id])}
+            title={t(CURSE_LABEL[data.curse.id])}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c79bff" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" />
+              <path d="M12 7 V12 L15 15" strokeLinecap="round" />
+            </svg>
+            <span>{Math.ceil(data.curse.remaining)}</span>
           </div>
         </div>
       )}

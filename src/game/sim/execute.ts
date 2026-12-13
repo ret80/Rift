@@ -99,6 +99,7 @@ export function executeScenario(scenario: Scenario, options: ExecuteOptions = {}
     paramProfile: scenario.paramProfile,
     ascension: scenario.ascension,
     skipCountdown: scenario.skipCountdown ?? true,
+    stormCurses: scenario.stormCurses ?? true,
   });
 
   const sink = new MetricsSink(world);

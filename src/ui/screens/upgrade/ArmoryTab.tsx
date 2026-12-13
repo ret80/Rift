@@ -9,6 +9,7 @@ import {
   type WeaponStatKey,
 } from "../../../game/upgrades";
 import type { WeaponId, WeaponLoadout } from "../../../game/weapons/Weapon";
+import { evolutionStatsMaxed, weaponEvolution } from "../../../game/weapons/Evolutions";
 import type { ShipDef } from "../../../game/ships/ShipCatalog";
 import { useT } from "../../../i18n";
 import { achievementForReward } from "../../../game/meta/achievements";
@@ -33,6 +34,8 @@ export function ArmoryTab(props: {
   lockedIds: ReadonlySet<string>;
   onBuyWeapon: (id: WeaponId) => void;
   onBuyStat: (id: WeaponId, stat: WeaponStatKey) => void;
+  /** Купить эволюцию орудия: доступна только на максимуме всех линий. */
+  onEvolve: (id: WeaponId) => void;
   focusedId?: string | null;
   /** Корабль забега: его арсенал не показывает недоступное оружие. */
   ship: ShipDef;
@@ -126,6 +129,66 @@ export function ArmoryTab(props: {
                   </button>
                 )}
               </div>
+
+              {/* Evolution: награда за полную прокачку линий орудия. */}
+              {owned && (() => {
+                const evolution = weaponEvolution(weapon.id);
+                if (!evolution) return null;
+                const evolved = entry?.evolved === true;
+                const ready = evolutionStatsMaxed(weapon.id, entry!.model);
+                const affordable = infinite || parts >= evolution.cost;
+                const evolveFocused = props.focusedId === `weapon:${weapon.id}:evolve`;
+                return (
+                  <div
+                    className={`mt-3 flex items-center justify-between gap-3 rounded border px-3 py-2 ${
+                      evolved
+                        ? "border-[#ffd23f]/50 bg-[#ffd23f]/10"
+                        : "border-[#3d4f6d]/25 bg-[#04070d]/40"
+                    }`}
+                    data-gamepad-focused={evolveFocused ? "true" : undefined}
+                    style={gamepadFocusStyle(evolveFocused)}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[9px] tracking-[0.18em] text-[#ffd23f]">
+                          {t("upgrade.evolution.title")}
+                        </span>
+                        <span className="text-[11px] font-bold text-[#eaffff]">
+                          {t(evolution.nameKey)}
+                        </span>
+                      </div>
+                      <div className="text-[9px] text-[#6f86a8]">{t(evolution.descKey)}</div>
+                      {!evolved && !ready && (
+                        <div className="text-[9px] text-[#6f86a8]">
+                          {t("upgrade.evolution.requirement")}
+                        </div>
+                      )}
+                    </div>
+                    {evolved ? (
+                      <div className="font-mono text-[9px] tracking-[0.2em] text-[#ffd23f]">
+                        {t("upgrade.evolution.done")}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => props.onEvolve(weapon.id)}
+                        disabled={!ready || !affordable}
+                        title={
+                          !ready
+                            ? t("upgrade.evolution.requirement")
+                            : !affordable
+                              ? t("upgrade.noParts")
+                              : t("upgrade.evolution.ready")
+                        }
+                        className={`clip-btn btn-buy btn-amber text-xs font-mono tracking-[0.15em] ${
+                          ready && affordable ? "cursor-pointer" : "cursor-not-allowed"
+                        }`}
+                      >
+                        {evolution.cost}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Stat rows */}
               {owned && (

@@ -69,6 +69,25 @@ export class GameUpgrades {
     return success;
   }
 
+  /** Можно ли эволюционировать орудие: все его линии на максимуме. */
+  canEvolveWeapon(id: WeaponId): boolean {
+    return this.ctx.upgradeSystem.canEvolveWeapon(id);
+  }
+
+  /** Орудие уже эволюционировало. */
+  isWeaponEvolved(id: WeaponId): boolean {
+    return this.ctx.upgradeSystem.isWeaponEvolved(id);
+  }
+
+  /** Купить эволюцию орудия. */
+  evolveWeapon(id: WeaponId): boolean {
+    const success = this.ctx.upgradeSystem.evolveWeapon(id);
+    if (success) {
+      this.refresh();
+    }
+    return success;
+  }
+
   /** Персистентный арсенал игрока. */
   getLoadout() {
     return this.ctx.upgradeSystem.loadout;

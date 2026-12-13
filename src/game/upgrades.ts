@@ -74,6 +74,14 @@ function emptyWeaponEntry(): WeaponLoadoutEntry {
   return { owned: false, model: { ...BASE_WEAPON_MODEL } };
 }
 
+/**
+ * Прибавка корпуса за уровень линии «корпус».
+ *
+ * Было +20 HP за уровень (120 → 320, больше 2.6×). Теперь +12 (120 → 240):
+ * корпус важнее как буфер ошибок, а не как бессмертие.
+ */
+export const HULL_HP_PER_LEVEL = 12;
+
 /** Арсенал по умолчанию: куплена только пушка. */
 export function defaultWeaponLoadout(): WeaponLoadout {
   return {
@@ -93,28 +101,49 @@ export function defaultWeaponLoadout(): WeaponLoadout {
 /** Максимальный уровень линии апгрейда оружия. */
 export const WEAPON_STAT_MAX_LEVEL = 5;
 
-/** Максимальный уровень точности оружия (0..1). */
-export const WEAPON_ACCURACY_MAX = 0.97;
+/**
+ * Доли прироста линии оружия по уровням. Сумма = 1.
+ *
+ * Улучшения не линейные: первое даёт мало, каждое следующее — больше
+ * предыдущего. Поэтому раннее вложение слабое, а последний уровень —
+ * самый дорогой по деталям и самый сильный по эффекту.
+ */
+export const WEAPON_UPGRADE_SHARES: readonly number[] = [0.08, 0.12, 0.18, 0.26, 0.36];
 
-/** Скорость перезарядки за уровень (например, +4%). */
-export const WEAPON_RELOAD_PER_LEVEL = 0.04;
+/** Накопленная доля линии оружия на уровне: 0 — ноль, 1 — максимум. */
+export function weaponUpgradeShare(level: number): number {
+  const lv = Math.max(0, Math.min(WEAPON_STAT_MAX_LEVEL, Math.floor(level)));
+  let sum = 0;
+  for (let i = 0; i < lv; i++) sum += WEAPON_UPGRADE_SHARES[i] ?? 0;
+  return sum;
+}
 
-/** Урон за уровень (например, +12%). */
-export const WEAPON_DAMAGE_PER_LEVEL = 0.12;
+/* --- Границы линий оружия: минимум (уровень 0) и максимум (уровень 5). --- */
 
-/** Точность за уровень (например, +3%). */
-export const WEAPON_ACCURACY_PER_LEVEL = 0.03;
+/** Урон: 0 % на нуле, +45 % на максимуме (было +60 % линейно). */
+export const WEAPON_DAMAGE_MAX = 0.45;
+
+/** Время перезарядки: 100 % на нуле, 78 % на максимуме (быстрее на 22 %). */
+export const WEAPON_RELOAD_MIN = 1;
+export const WEAPON_RELOAD_MAX = 0.78;
+
+/** Точность: базовый шанс попадания на нуле, не больше 0.95 на максимуме. */
+export const WEAPON_ACCURACY_MAX = 0.95;
 
 /** Текущий множитель времени перезарядки оружия (меньше — быстрее). */
 export function weaponReloadMult(model: WeaponModelUpgrades): number {
-  const level = Math.max(0, Math.min(WEAPON_STAT_MAX_LEVEL, model.reload));
-  return Math.max(0.2, 1 - level * WEAPON_RELOAD_PER_LEVEL);
+  const share = weaponUpgradeShare(model.reload);
+  return WEAPON_RELOAD_MIN + (WEAPON_RELOAD_MAX - WEAPON_RELOAD_MIN) * share;
 }
 
 /** Текущий множитель урона оружия. */
 export function weaponDamageMult(model: WeaponModelUpgrades): number {
-  const level = Math.max(0, Math.min(WEAPON_STAT_MAX_LEVEL, model.damage));
-  return 1 + level * WEAPON_DAMAGE_PER_LEVEL;
+  return 1 + WEAPON_DAMAGE_MAX * weaponUpgradeShare(model.damage);
+}
+
+/** Прибавка к шансу попадания от линии точности (0..0.20). */
+export function weaponAccuracyBonus(model: WeaponModelUpgrades): number {
+  return (WEAPON_ACCURACY_MAX - PLAYER_AIM_BASE_CHANCE) * weaponUpgradeShare(model.accuracy);
 }
 
 /**
@@ -123,8 +152,7 @@ export function weaponDamageMult(model: WeaponModelUpgrades): number {
  */
 export function weaponHitChance(id: WeaponId, model: WeaponModelUpgrades): number {
   if (id === "cannon" || id === "laser" || id === "railgun" || id === "flak") {
-    const level = Math.max(0, Math.min(WEAPON_STAT_MAX_LEVEL, model.accuracy));
-    return Math.min(WEAPON_ACCURACY_MAX, PLAYER_AIM_BASE_CHANCE + level * WEAPON_ACCURACY_PER_LEVEL);
+    return Math.min(WEAPON_ACCURACY_MAX, PLAYER_AIM_BASE_CHANCE + weaponAccuracyBonus(model));
   }
   return PLAYER_AIM_BASE_CHANCE;
 }
@@ -318,8 +346,11 @@ export function applyUpgrades(
   player: PlayerParams = DEFAULT_PARAMS.player,
   ship: ShipDef = SHIP_CATALOG.vanguard,
 ): AppliedUpgrades {
-  // hp: базовый запас + 20 за уровень корпуса, затем множители меты и корабля
-  const baseHp = Math.round((player.baseHp + upgrades.hull * 20) * meta.hpMult * ship.hullMult);
+  // hp: базовый запас + 12 за уровень корпуса (было +20), затем множители
+  // меты и корабля: полный корпус остаётся в пределах ~2× базового.
+  const baseHp = Math.round(
+    (player.baseHp + upgrades.hull * HULL_HP_PER_LEVEL) * meta.hpMult * ship.hullMult,
+  );
 
   // fire rate: 1.0 base + 0.08 per level
   const fireRateMult = (1.0 + upgrades.fireRate * 0.08) * meta.fireRateMult;

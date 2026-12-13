@@ -9,14 +9,15 @@
 import {
   UPGRADE_TIERS,
   UPGRADE_LABEL,
+  HULL_HP_PER_LEVEL,
   weaponReloadMult,
   weaponDamageMult,
-  WEAPON_ACCURACY_PER_LEVEL,
-  WEAPON_STAT_MAX_LEVEL,
+  weaponAccuracyBonus,
   type UpgradeKey,
   type WeaponStatKey,
 } from "../../../game/upgrades";
 import {
+  PLAYER_BASE_HP,
   shieldBlockPercent,
   shieldRegenPerSecond,
   RATE_BOOST_TIME,
@@ -128,7 +129,7 @@ export function getUpgradeValue(
   level: number,
 ): string {
   switch (key) {
-    case "hull": return `${100 + level * 20} ${t("common.hp")}`;
+    case "hull": return `${PLAYER_BASE_HP + level * HULL_HP_PER_LEVEL} ${t("common.hp")}`;
     case "speed": return `${(100 + level * 5).toFixed(0)}%`;
     case "guns": return `${1 + level}`;
     case "drones": return `${1 + level}`;
@@ -169,8 +170,7 @@ export function weaponStatValue(
   if (stat === "crit") {
     return `${Math.round(weaponCritChance(id, model) * 100)}%`;
   }
-  const level = Math.max(0, Math.min(WEAPON_STAT_MAX_LEVEL, model.accuracy));
-  return `+${Math.round(level * WEAPON_ACCURACY_PER_LEVEL * 100)}%`;
+  return `+${Math.round(weaponAccuracyBonus(model) * 100)}%`;
 }
 
 /** Текущее значение линии дрона в процентах. */

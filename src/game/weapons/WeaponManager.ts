@@ -76,6 +76,8 @@ export class WeaponManager extends PhasedSystem {
   private loadout: WeaponLoadout | null = null;
   /** Снимок флота купленных дронов (для DroneWeapon). */
   private droneFleet: DroneFleetSpec | undefined = undefined;
+  /** Орудие, отключённое проклятием бури; null — все орудия работают. */
+  private suppressedWeapon: WeaponId | null = null;
 
   /** Текущий шанс попадания орудий игрока (для систем дронов). */
   getHitChance(): number {
@@ -112,8 +114,15 @@ export class WeaponManager extends PhasedSystem {
     );
     const ctx = this.buildContext();
     for (const weapon of Object.values(this.weapons)) {
+      // Проклятие «Отказ оружия»: одно орудие молчит, его таймеры стоят.
+      if (weapon.id === this.suppressedWeapon) continue;
       weapon.update(dt, ctx);
     }
+  }
+
+  /** Отключить одно орудие проклятием бури; null — вернуть все. */
+  setSuppressedWeapon(id: WeaponId | null): void {
+    this.suppressedWeapon = id;
   }
 
   /** Активировать оружие — подбор пикапа с оружием. */
@@ -125,6 +134,7 @@ export class WeaponManager extends PhasedSystem {
   reset(): void {
     this.fireRateMult = 1;
     this.hitChance = PLAYER_AIM_BASE_CHANCE;
+    this.suppressedWeapon = null;
     const ctx = this.buildContext();
     for (const weapon of Object.values(this.weapons)) {
       weapon.reset(ctx);
@@ -141,6 +151,7 @@ export class WeaponManager extends PhasedSystem {
       const entry = this.loadout?.[weapon.id];
       if (entry) {
         mods.owned = entry.owned;
+        mods.evolved = entry.evolved === true;
         mods.model = { ...entry.model };
         mods.reloadMult = weaponReloadMult(entry.model);
         mods.damageMult = weaponDamageMult(entry.model);

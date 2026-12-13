@@ -27,6 +27,10 @@ import type {
   WeaponLoadout,
   WeaponUpgrades,
 } from "../weapons/Weapon";
+import {
+  canEvolveWeapon as canEvolveWeaponEntry,
+  weaponEvolution,
+} from "../weapons/Evolutions";
 import { DroneSystem } from "../drones/DroneSystem";
 import type { DroneId, DroneLoadout, DroneStatKey } from "../drones/Drone";
 import { defaultDroneLoadout } from "../drones/DroneSystem";
@@ -80,12 +84,21 @@ export class UpgradeSystem {
 
   /** Пересчитать боевые значения из прокачки, меты, профиля и корабля. */
   private recompute(): void {
-    this._appliedUpgrades = applyUpgradesRaw(
+    const applied = applyUpgradesRaw(
       this._playerUpgrades,
       this._metaBonuses,
       this._playerParams,
       this._ship,
     );
+    // Слоты оружия и дронов дают корабль, линия прокачки и доктрина.
+    // Доктрина временная: новая заменяет старую. Слот, который уже занят,
+    // отнимать нельзя — иначе арсенал остаётся выше лимита и Мастерская
+    // больше не даёт купить новое. Поэтому лимит не ниже занятых мест.
+    this._appliedUpgrades = {
+      ...applied,
+      weaponSlots: Math.max(applied.weaponSlots, this.getUsedWeaponSlots()),
+      droneSlots: Math.max(applied.droneSlots, this._droneSystem.getTotalCount()),
+    };
   }
 
   static create(): UpgradeSystem {
@@ -318,6 +331,30 @@ export class UpgradeSystem {
     if (level >= WEAPON_STAT_MAX_LEVEL) return false;
     if (!this._parts.spend(weaponStatUpgradeCost(stat, level))) return false;
     entry.model[stat] = level + 1;
+    this.refresh();
+    return true;
+  }
+
+  /* ======================== Weapon evolutions ======================== */
+
+  /** Можно ли эволюционировать орудие: куплено, все линии на максимуме. */
+  canEvolveWeapon(id: WeaponId): boolean {
+    return canEvolveWeaponEntry(id, this._loadout[id]);
+  }
+
+  /** Орудие уже эволюционировало. */
+  isWeaponEvolved(id: WeaponId): boolean {
+    return this._loadout[id].evolved === true;
+  }
+
+  /** Эволюционировать орудие за детали. Возвращает true при успехе. */
+  evolveWeapon(id: WeaponId): boolean {
+    const entry = this._loadout[id];
+    if (!entry || !canEvolveWeaponEntry(id, entry)) return false;
+    const evolution = weaponEvolution(id);
+    if (!evolution) return false;
+    if (!this._parts.spend(evolution.cost)) return false;
+    entry.evolved = true;
     this.refresh();
     return true;
   }

@@ -193,6 +193,21 @@ export class Game {
     return this.ctx.upgrades.upgradeWeaponStat(id, stat);
   }
 
+  /** Можно ли эволюционировать орудие: все его линии на максимуме. */
+  canEvolveWeapon(id: WeaponId): boolean {
+    return this.ctx.upgrades.canEvolveWeapon(id);
+  }
+
+  /** Орудие уже эволюционировало. */
+  isWeaponEvolved(id: WeaponId): boolean {
+    return this.ctx.upgrades.isWeaponEvolved(id);
+  }
+
+  /** Купить эволюцию орудия за детали забега. */
+  evolveWeapon(id: WeaponId): boolean {
+    return this.ctx.upgrades.evolveWeapon(id);
+  }
+
   /** Персистентный арсенал игрока. */
   getWeaponLoadout() {
     return this.ctx.upgrades.getLoadout();

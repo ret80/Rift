@@ -30,7 +30,7 @@ const TETHER_MAX_LINKS = 3;
 /** Период импульса цепи, секунды. */
 const TETHER_PULSE = 0.25;
 /** Урон импульса первому звену. */
-const TETHER_PULSE_DAMAGE = 11;
+const TETHER_PULSE_DAMAGE = 10;
 /** Ослабление урона каждым следующим звеном. */
 const TETHER_CHAIN_FALLOFF = 0.65;
 /** Время жизни визуальной дуги цепи. */

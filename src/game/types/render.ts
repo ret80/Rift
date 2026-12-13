@@ -27,6 +27,8 @@ import type { PickupRenderState } from "../presentation/Renderers/PickupRenderer
 import type { AllyDroneRenderState } from "../presentation/Renderers/DroneRenderer";
 import type { ZoneRenderState } from "../presentation/Renderers/ZoneRenderer";
 import type { ZoneStormState } from "../waves/ZoneStorm";
+import type { ArenaPortals } from "../waves/ArenaShape";
+import type { StormCurseId } from "../waves/StormCurse";
 import type { ShipId } from "../ships/ShipCatalog";
 
 /** Снимок щита для рендера. */
@@ -76,6 +78,10 @@ export interface RenderScene {
   zone: ZoneWorld | null;
   /** Буря на кромке: сектор во внешней полосе зоны. */
   storm: ZoneStormState | null;
+  /** Порталы арены (модификатор «Порталы»); null — их нет. */
+  portals?: ArenaPortals | null;
+  /** Активное проклятие бури; null — проклятия нет. */
+  curse?: StormCurseId | null;
   camera: CameraWorld;
   view: ViewWorld;
 }
@@ -95,5 +101,9 @@ export interface RenderFrame {
   allyDrones: AllyDroneRenderState[];
   zone: ZoneRenderState | null;
   storm: ZoneStormState | null;
+  /** Порталы арены (модификатор «Порталы»); null — их нет. */
+  portals?: ArenaPortals | null;
+  /** Активное проклятие бури; null — проклятия нет. */
+  curse?: StormCurseId | null;
   beams: BeamRef[];
 }

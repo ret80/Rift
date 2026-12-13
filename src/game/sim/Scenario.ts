@@ -76,6 +76,11 @@ export interface Scenario {
   startWave?: number;
   /** Пропустить отсчёт волны (headless и повтор записи). */
   skipCountdown?: boolean;
+  /**
+   * Проклятия бури; false — среда без них. Нужно балансовым прогонам,
+   * которым нужен чистый эффект оружия.
+   */
+  stormCurses?: boolean;
   /** Множители баланса; отсутствие поля — мир без изменений. */
   balance?: BalanceOverrides;
   /** Профиль параметров; отсутствие поля — `default`. */
@@ -267,6 +272,10 @@ export function parseScenario(raw: unknown): Scenario {
     }
   }
 
+  if (data.stormCurses !== undefined && typeof data.stormCurses !== "boolean") {
+    issues.push("stormCurses: ожидается boolean");
+  }
+
   if (issues.length > 0) throw new ScenarioError(issues);
 
   return {
@@ -279,6 +288,7 @@ export function parseScenario(raw: unknown): Scenario {
     // Поля с нейтральным значением не попадают в объект: хэш старого
     // сценария не должен меняться от появления новых возможностей.
     ...(data.skipCountdown === true ? { skipCountdown: true } : {}),
+    ...(data.stormCurses === false ? { stormCurses: false } : {}),
     ...(hasBalanceOverride(data.balance as BalanceOverrides | undefined)
       ? { balance: data.balance as BalanceOverrides }
       : {}),

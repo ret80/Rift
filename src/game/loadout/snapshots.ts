@@ -14,7 +14,7 @@ export function copyWeaponLoadout(source: WeaponLoadout): WeaponLoadout {
   const out = {} as WeaponLoadout;
   for (const id of Object.keys(source) as WeaponId[]) {
     const entry = source[id];
-    out[id] = { owned: entry.owned, model: { ...entry.model } };
+    out[id] = { owned: entry.owned, model: { ...entry.model }, evolved: entry.evolved === true };
   }
   return out;
 }

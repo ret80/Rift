@@ -27,7 +27,7 @@ import { rollCrit } from "./Crit";
 /** Время зарядки выстрела, секунды. */
 const RAIL_CHARGE_TIME = 0.8;
 /** Урон пробивающего луча. */
-const RAIL_DAMAGE = 46;
+const RAIL_DAMAGE = 40;
 /** Перезарядка после выстрела, секунды. */
 const RAIL_COOLDOWN = 1.05;
 /** Дальность луча (запас, если ни одна цель не попала на линию). */
@@ -48,6 +48,9 @@ const RAIL_ALT_SPREAD = 0.075;
 const RAIL_ALT_COOLDOWN = 2.2;
 /** Число лучей в веере альтернативного огня. */
 const RAIL_ALT_RAILS = 3;
+/** Эволюция «Гаусс»: короткая зарядка и двойной урон. */
+const RAIL_EVOLVED_CHARGE = 0.4;
+const RAIL_EVOLVED_DAMAGE = 2;
 
 export class RailgunWeapon implements Weapon {
   readonly id: WeaponId = "railgun";
@@ -74,6 +77,8 @@ export class RailgunWeapon implements Weapon {
   private critChance = 0;
   /** Множитель критического попадания. */
   private critMult = 1;
+  /** Орудие эволюционировало: быстрая зарядка и двойной урон. */
+  private evolved = false;
 
   reset(): void {
     this.owned = false;
@@ -85,6 +90,7 @@ export class RailgunWeapon implements Weapon {
     this.personalAccuracy = null;
     this.critChance = 0;
     this.critMult = 1;
+    this.evolved = false;
   }
 
   isAvailable(): boolean {
@@ -120,12 +126,14 @@ export class RailgunWeapon implements Weapon {
       return;
     }
 
-    this.charge = Math.min(RAIL_CHARGE_TIME, this.charge + dt);
-    if (this.charge < RAIL_CHARGE_TIME) return;
+    const chargeTime = this.evolved ? RAIL_EVOLVED_CHARGE : RAIL_CHARGE_TIME;
+    this.charge = Math.min(chargeTime, this.charge + dt);
+    if (this.charge < chargeTime) return;
 
     this.charge = 0;
     this.cooldown = (RAIL_COOLDOWN * this.reloadMult) / ctx.bonuses.rateMult;
-    this.firePiercing(ctx, this.aimAngle(ctx), RAIL_DAMAGE * this.damageMult);
+    const dmg = RAIL_DAMAGE * this.damageMult * (this.evolved ? RAIL_EVOLVED_DAMAGE : 1);
+    this.firePiercing(ctx, this.aimAngle(ctx), dmg);
     ctx.onFired(this.id);
   }
 
@@ -139,11 +147,12 @@ export class RailgunWeapon implements Weapon {
         remaining: this.cooldown,
       };
     }
+    const chargeTime = this.evolved ? RAIL_EVOLVED_CHARGE : RAIL_CHARGE_TIME;
     return {
       id: this.id,
       meta: this.meta,
-      progress: Math.max(0, Math.min(1, this.charge / RAIL_CHARGE_TIME)),
-      remaining: Math.max(0, RAIL_CHARGE_TIME - this.charge),
+      progress: Math.max(0, Math.min(1, this.charge / chargeTime)),
+      remaining: Math.max(0, chargeTime - this.charge),
     };
   }
 
@@ -158,6 +167,7 @@ export class RailgunWeapon implements Weapon {
     if (mods.accuracy != null) this.personalAccuracy = mods.accuracy;
     if (mods.critChance != null) this.critChance = mods.critChance;
     if (mods.critMult != null) this.critMult = mods.critMult;
+    if (mods.evolved != null) this.evolved = mods.evolved;
   }
 
   /** Точность рельсы: персональная из арсенала или общий апгрейд. */
