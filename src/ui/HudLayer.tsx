@@ -158,7 +158,7 @@ export function HudLayer(props: {
 
         {/* secondary status line under the bar */}
         <div className="mt-1 px-1 text-center text-[7px] tracking-[0.06em] text-[#6f86a8] sm:text-[8px]">
-          {t("hud.status", { g: String(data?.guns ?? 0), d: String(data?.drones ?? 0) })}
+          {t("hud.status", { g: String(data?.weapons ?? 0), d: String(data?.drones ?? 0) })}
         </div>
       </div>
 

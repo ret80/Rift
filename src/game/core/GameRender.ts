@@ -65,7 +65,9 @@ export class GameRender {
       enemies: ctx.ecs.enemies().length,
       comboMult: s.comboMult,
       time: s.runTime,
-      guns: ctx.weaponManager.getInstanceCount("cannon"),
+      // Строка «ОРУДИЯ» — занятые слоты оружия, а не стволы пушки:
+      // у фрегата пушки нет, но лазер есть, и счёт не должен быть нулём.
+      weapons: ctx.upgradeSystem.getUsedWeaponSlots(),
       rateMult: ctx.bonusManager.getRateMult(),
       rateT: ctx.bonusManager.getRateT(),
       drones: ctx.weaponManager.getInstanceCount("drone"),

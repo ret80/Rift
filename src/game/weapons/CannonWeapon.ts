@@ -77,7 +77,10 @@ export class CannonWeapon implements Weapon {
   readonly usesPersonalAccuracy = true;
   readonly baseDamage = CANNON_BULLET_DMG;
 
-  /** Пушка куплена в арсенале (всегда true). */
+  /**
+   * Пушка куплена в арсенале. По умолчанию true: базовый корабль начинает
+   * с пушкой. Корабль может её запретить — тогда арсенал выставляет false.
+   */
   private owned = true;
   /** Остаток перезарядки. */
   private fireCd = 0;
@@ -119,6 +122,8 @@ export class CannonWeapon implements Weapon {
   update(dt: number, ctx: WeaponContext): void {
     this.fireCd = Math.max(0, this.fireCd - dt);
     this.altCd = Math.max(0, this.altCd - dt);
+    // Пушки нет в арсенале корабля — орудие молчит, как и остальные.
+    if (!this.owned) return;
     if (!ctx.aim.firing || ctx.aim.angle === null) return;
 
     // Альтернативный огонь: залп картечи вместо точных очередей.
@@ -145,6 +150,7 @@ export class CannonWeapon implements Weapon {
   }
 
   getInstanceCount(ctx: WeaponContext): number {
+    if (!this.owned) return 0;
     return Math.min(CANNON_MAX_BARRELS, 1 + ctx.bonuses.extraBarrels);
   }
 

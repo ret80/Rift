@@ -22,7 +22,8 @@ export interface HudData {
   enemies: number;
   comboMult: number;
   time: number;
-  guns: number;
+  /** Занятые слоты оружия (пушка, лазер и т. д.), не стволы пушки. */
+  weapons: number;
   rateMult: number;
   rateT: number;
   drones: number;

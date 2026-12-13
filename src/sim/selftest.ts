@@ -575,6 +575,54 @@ check("Проклятия бури: выбор, продление и сняти
   expectEqual(meter.current, null, "clear снимает проклятие");
 });
 
+check("Фрегат: только лазер, пушки нет", () => {
+  const world = createHeadlessWorld({
+    seed: 3,
+    runSeed: { shipId: "frigate" },
+    agent: (rng) => createPlayerAgent("orbit", { radius: 200 }, rng),
+  });
+  try {
+    expectEqual(world.upgradeSystem.loadout.laser.owned, true, "лазер выдан на старте");
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, false, "пушка недоступна фрегату");
+    expectEqual(world.weaponManager.getInstanceCount("cannon"), 0, "у фрегата ноль стволов пушки");
+    // Строка HUD «ОРУДИЯ»: лазер занимает один слот.
+    expectEqual(world.upgradeSystem.getUsedWeaponSlots(), 1, "у фрегата один занятый слот оружия");
+    const slots = world.weaponManager.getSlots().map((slot) => slot.kind);
+    expect(slots.includes("laser"), "лазера нет в слотах");
+    expect(!slots.includes("cannon"), "пушка не должна быть в слотах фрегата");
+
+    // Огонь: за несколько секунд пушка не выпускает ни одной пули.
+    clockTicks(world, ticksForSeconds(5));
+    expectEqual(world.buildWorld().bullets.length, 0, "пушка фрегата не должна стрелять");
+  } finally {
+    world.destroy();
+  }
+});
+
+check("Авангард: пушка на старте стреляет", () => {
+  const world = createHeadlessWorld({
+    seed: 3,
+    runSeed: { shipId: "vanguard" },
+    agent: (rng) => createPlayerAgent("orbit", { radius: 200 }, rng),
+  });
+  try {
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, true, "пушка выдана на старте");
+    expect(world.weaponManager.getInstanceCount("cannon") > 0, "у «Авангарда» есть ствол пушки");
+    clockTicks(world, ticksForSeconds(5));
+    expect(world.buildWorld().bullets.length > 0, "пушка «Авангарда» не стреляет");
+
+    // Строка HUD «ОРУДИЯ» считает занятые слоты, а не стволы пушки.
+    expectEqual(world.upgradeSystem.getUsedWeaponSlots(), 1, "у «Авангарда» один занятый слот оружия");
+    world.upgradeSystem.partsWallet.setInfinite(true);
+    world.upgradeSystem.setUnlockedWeapons(null);
+    world.upgradeSystem.purchaseNoCost("guns");
+    expect(world.upgradeSystem.purchaseWeapon("missile"), "ракета не куплена во второй слот");
+    expectEqual(world.upgradeSystem.getUsedWeaponSlots(), 2, "второе оружие занимает второй слот");
+  } finally {
+    world.destroy();
+  }
+});
+
 check("Буря: полоса делится на уровни, ближе к центру слабее", () => {
   const radius = 600;
   const zone: ZoneData = {
