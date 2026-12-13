@@ -54,7 +54,6 @@ import {
   SHIP_KEYS,
   UPGRADE_TIERS,
   WEAPON_STATS,
-  armoryWeaponsFor,
   upgradeMaxLevel,
 } from "./model";
 import { ShipTab } from "./ShipTab";
@@ -94,9 +93,9 @@ function shipActions(upgrades: PlayerUpgrades, ship: ShipDef): UpgradeAction[] {
 }
 
 /** Все доступные покупки на вкладке «Арсенал». */
-function armoryActions(loadout: WeaponLoadout | null, ship: ShipDef): UpgradeAction[] {
+function armoryActions(loadout: WeaponLoadout | null): UpgradeAction[] {
   const list: UpgradeAction[] = [];
-  for (const weapon of armoryWeaponsFor(ship)) {
+  for (const weapon of ARMORY_WEAPONS) {
     const entry = loadout?.[weapon.id];
     if (!entry?.owned) {
       list.push({ id: `weapon:${weapon.id}`, kind: "weapon", weaponId: weapon.id });
@@ -247,7 +246,7 @@ export function UpgradeScreen(props: {
       case "ship":
         return shipActions(upgrades, ship);
       case "armory":
-        return armoryActions(loadout, ship);
+        return armoryActions(loadout);
       case "drones":
         return droneActions(droneLoadout);
       case "bonuses":
@@ -428,7 +427,6 @@ export function UpgradeScreen(props: {
               onBuyWeapon={handleBuyWeapon}
               onBuyStat={handleBuyStat}
               focusedId={focusedId}
-              ship={ship}
             />
           )}
 

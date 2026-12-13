@@ -46,14 +46,6 @@ export const ACHIEVEMENTS: Achievement[] = [
     reward: { kind: "weapon", id: "missile" },
   },
   {
-    id: "beam_optics",
-    nameKey: "meta.achBeamOptics",
-    descKey: "meta.achBeamOpticsDesc",
-    metric: "bestWave",
-    threshold: 12,
-    reward: { kind: "weapon", id: "laser" },
-  },
-  {
     id: "armorer",
     nameKey: "meta.achArmorer",
     descKey: "meta.achArmorerDesc",

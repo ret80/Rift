@@ -29,8 +29,8 @@ export const ru = {
     tetherDesc: "Цепляет врагов друг за другом и жжёт их импульсами",
     devourer: "ПОЖИРАТЕЛЬ",
     devourerDesc: "Съедает вражеские снаряды и бьёт накопленным зарядом",
-    start: "СТАРТОВОЕ",
     owned: "В АРСЕНАЛЕ",
+
     reload: "ПЕРЕЗАРЯДКА",
     reloadDesc: "Ускоряет перезарядку оружия",
     damage: "УРОН",
@@ -125,8 +125,8 @@ export const en: typeof ru = {
     tetherDesc: "Chains enemies together and burns them with pulses",
     devourer: "DEVOURER",
     devourerDesc: "Swallows enemy bullets and fires the stored charge",
-    start: "STARTER",
     owned: "OWNED",
+
     reload: "RELOAD",
     reloadDesc: "Reduces weapon reload time",
     damage: "DAMAGE",

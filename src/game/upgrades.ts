@@ -82,10 +82,10 @@ function emptyWeaponEntry(): WeaponLoadoutEntry {
  */
 export const HULL_HP_PER_LEVEL = 12;
 
-/** Арсенал по умолчанию: куплена только пушка. */
-export function defaultWeaponLoadout(): WeaponLoadout {
+/** Пустой арсенал: ничего не куплено. */
+export function emptyWeaponLoadout(): WeaponLoadout {
   return {
-    cannon: { owned: true, model: { ...BASE_WEAPON_MODEL } },
+    cannon: emptyWeaponEntry(),
     missile: emptyWeaponEntry(),
     drone: emptyWeaponEntry(),
     laser: emptyWeaponEntry(),
@@ -94,6 +94,16 @@ export function defaultWeaponLoadout(): WeaponLoadout {
     tether: emptyWeaponEntry(),
     devourer: emptyWeaponEntry(),
   };
+}
+
+/**
+ * Стартовый арсенал корабля: кораблю при создании выдаётся его стартовое
+ * оружие. У первого корабля пушка, у второго лазер.
+ */
+export function startingWeaponLoadout(ship: ShipDef): WeaponLoadout {
+  const loadout = emptyWeaponLoadout();
+  for (const id of ship.startingWeapons) loadout[id].owned = true;
+  return loadout;
 }
 
 /* ======================== Weapon stat scaling ======================== */
@@ -178,14 +188,13 @@ export function weaponStatUpgradeCost(stat: WeaponStatKey, level: number): numbe
 }
 
 /**
- * Стоимость покупки оружия. Пушка стартовая — стоимость 0.
+ * Стоимость покупки оружия в мастерской: одинакова для всех орудий.
+ * Стартовое оружие не покупается — корабль получает его при создании.
  *
- * Ракета и лазер стоят 420 (было 900): первая покупка должна менять игру за
- * 1–2 забега, а не за 4–10. Это новая механика (самонаведение, мгновенный
- * луч), поэтому она дешёвая, а линии прокачки остаются дорогими.
+ * Все орудия стоят 420 (было 900)
  */
-export function weaponCost(id: WeaponId): number {
-  return id === "cannon" ? 0 : 420;
+export function weaponCost(): number {
+  return 420;
 }
 
 /* ======================== Default state ======================== */

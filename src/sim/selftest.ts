@@ -69,6 +69,8 @@ import { WEAPON_CATALOG, WEAPON_IDS } from "../game/weapons/WeaponCatalog";
 import {
   applyUpgrades,
   defaultUpgrades,
+  startingWeaponLoadout,
+  weaponCost,
   MAX_DRONE_SLOTS,
   MAX_WEAPON_SLOTS,
   UPGRADE_TIERS,
@@ -575,7 +577,7 @@ check("Проклятия бури: выбор, продление и сняти
   expectEqual(meter.current, null, "clear снимает проклятие");
 });
 
-check("Фрегат: только лазер, пушки нет", () => {
+check("Фрегат: только лазер, пушки нет, но купить можно", () => {
   const world = createHeadlessWorld({
     seed: 3,
     runSeed: { shipId: "frigate" },
@@ -583,7 +585,7 @@ check("Фрегат: только лазер, пушки нет", () => {
   });
   try {
     expectEqual(world.upgradeSystem.loadout.laser.owned, true, "лазер выдан на старте");
-    expectEqual(world.upgradeSystem.loadout.cannon.owned, false, "пушка недоступна фрегату");
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, false, "пушки нет на старте фрегата");
     expectEqual(world.weaponManager.getInstanceCount("cannon"), 0, "у фрегата ноль стволов пушки");
     // Строка HUD «ОРУДИЯ»: лазер занимает один слот.
     expectEqual(world.upgradeSystem.getUsedWeaponSlots(), 1, "у фрегата один занятый слот оружия");
@@ -594,9 +596,85 @@ check("Фрегат: только лазер, пушки нет", () => {
     // Огонь: за несколько секунд пушка не выпускает ни одной пули.
     clockTicks(world, ticksForSeconds(5));
     expectEqual(world.buildWorld().bullets.length, 0, "пушка фрегата не должна стрелять");
+
+    // Покупка в мастерской: без свободного слота пушка не встанет,
+    // а после линии «Орудия» — купится и займёт второй слот.
+    // Цена пушки — как у любого оружия: 420 деталей (не 0).
+    expectEqual(weaponCost(), 420, "цена любого оружия");
+    world.upgradeSystem.partsWallet.setInfinite(false);
+    world.upgradeSystem.setUnlockedWeapons(null);
+    world.upgradeSystem.purchaseNoCost("guns");
+    expect(!world.upgradeSystem.purchaseWeapon("cannon"), "пушка куплена без деталей");
+    world.upgradeSystem.partsWallet.set(weaponCost() - 1);
+    expect(!world.upgradeSystem.purchaseWeapon("cannon"), "пушка куплена дешевле цены");
+    world.upgradeSystem.partsWallet.add(1);
+    expect(world.upgradeSystem.purchaseWeapon("cannon"), "пушка не куплена фрегатом в мастерской");
+    expectEqual(world.upgradeSystem.getParts(), 0, "пушка списала не всю цену");
+    expectEqual(world.upgradeSystem.getUsedWeaponSlots(), 2, "пушка заняла второй слот фрегата");
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, true, "купленная пушка у фрегата есть");
+
+    // Купленная пушка не снимается сменой корабля и не теряется
+    // в тестовом профиле: profile сохраняет loadout как есть.
+    world.upgradeSystem.setShip("vanguard");
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, true, "пушка снята сменой корабля");
+    world.upgradeSystem.setShip("frigate");
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, true, "купленная пушка снята при возврате на фрегат");
+    const profile = world.upgradeSystem.captureProfile();
+    world.upgradeSystem.applyProfile(profile);
+    expectEqual(profile.shipId, "frigate", "profile не сохранил фрегат");
+    expectEqual(world.upgradeSystem.loadout.cannon.owned, true, "пушка потеряна в test profile");
+    expectEqual(world.upgradeSystem.loadout.laser.owned, true, "лазер потерян в test profile");
+
+    // Явный seed с купленной пушкой тоже не теряет её на старте фрегата.
+    const seeded = UpgradeSystem.create();
+    const seedLoadout = copyWeaponLoadout(world.upgradeSystem.loadout);
+    seeded.resetRun({ shipId: "frigate", weaponLoadout: seedLoadout });
+    expectEqual(seeded.loadout.cannon.owned, true, "пушка из явного seed снята на старте фрегата");
+    expectEqual(seeded.loadout.laser.owned, true, "лазер из seed потерян");
+    seeded.setShip("vanguard");
+    seeded.setShip("frigate");
+    expectEqual(seeded.loadout.cannon.owned, true, "пушка из seed пропала при смене корабля");
   } finally {
     world.destroy();
   }
+});
+
+check("Смена корабля: свежий набор и купленная пушка", () => {
+  // Свежий базовый набор: фрегат показывает только лазер.
+  const fresh = UpgradeSystem.create();
+  expectEqual(fresh.loadout.cannon.owned, true, "базовый набор без пушки");
+  fresh.setShip("frigate");
+  expectEqual(fresh.loadout.laser.owned, true, "лазер не выдан фрегату при смене");
+  expectEqual(fresh.loadout.cannon.owned, false, "пушка осталась у свежего фрегата");
+  expectEqual(fresh.getUsedWeaponSlots(), 1, "свежий фрегат должен иметь один слот");
+  // Назад на авангард свежий набор снова показывает пушку.
+  fresh.setShip("vanguard");
+  expectEqual(fresh.loadout.cannon.owned, true, "пушка не возвращена авангарду");
+
+  // Купленная пушка смену корабля переживает.
+  const bought = UpgradeSystem.create();
+  bought.setShip("frigate");
+  expectEqual(bought.loadout.cannon.owned, false, "свежий фрегат стартовал с пушкой");
+  bought.setUnlockedWeapons(null);
+  bought.purchaseNoCost("guns");
+  bought.partsWallet.add(weaponCost());
+  expect(bought.purchaseWeapon("cannon"), "пушка не куплена фрегатом");
+  bought.setShip("vanguard");
+  bought.setShip("frigate");
+  expectEqual(bought.loadout.cannon.owned, true, "купленная пушка пропала при смене корабля");
+  expectEqual(bought.loadout.laser.owned, true, "лазер пропал при смене корабля");
+});
+
+check("Создание корабля: авангард с пушкой, фрегат с лазером", () => {
+  const vanguard = UpgradeSystem.create();
+  const v = startingWeaponLoadout(vanguard.ship);
+  expectEqual(v.cannon.owned, true, "первый корабль создаётся с пушкой");
+  expectEqual(v.laser.owned, false, "у первого корабля нет лазера на старте");
+  const frigate = UpgradeSystem.create();
+  frigate.setShip("frigate");
+  const f = startingWeaponLoadout(frigate.ship);
+  expectEqual(f.laser.owned, true, "второй корабль создаётся с лазером");
+  expectEqual(f.cannon.owned, false, "у второго корабля нет пушки на старте");
 });
 
 check("Авангард: пушка на старте стреляет", () => {
@@ -1944,17 +2022,24 @@ check("Щит: активный сектор гасит удар в курс и 
 check("Достижения: оружие и дроны открываются по прогрессу", () => {
   const early = new UnlockSystem({ bestWave: 8, kills: 0, bossKills: 0 });
   expect(early.isWeaponUnlocked("missile"), "ракетница на 8-й волне");
-  expect(!early.isWeaponUnlocked("laser"), "лазер закрыт до 12-й волны");
+  expect(early.isWeaponUnlocked("laser"), "лазер — стартовое оружие фрегата, открыт без достижений");
   expect(early.isDroneUnlocked("striker"), "штурмовик с 6-й волны");
   expect(!early.isDroneUnlocked("sentry"), "часовой закрыт без убийств");
 
+  // Нет достижения за базовое оружие: лазер и пушка уже открыты.
   // Живая разблокировка: волна засчитывается сразу, без смерти игрока.
+  // На 12-й волне лазер не выдаётся: тост про лазер не показывается.
   const live = new UnlockSystem({ bestWave: 8, kills: 300, bossKills: 0 });
   const gained = live.refresh({ bestWave: 12, kills: 300, bossKills: 0 });
   expect(
-    gained.some((a) => a.reward.kind === "weapon" && a.reward.id === "laser"),
-    "лазер не открылся на 12-й волне",
+    !gained.some((a) => a.reward.kind === "weapon" && a.reward.id === "laser"),
+    "refresh на 12-й волне выдал награду за лазер",
   );
+  expect(
+    !gained.some((a) => a.reward.kind === "weapon" && a.reward.id === "cannon"),
+    "refresh выдал награду за пушку",
+  );
+  expect(live.isWeaponUnlocked("laser"), "лазер не открыт после refresh на 12-й волне");
   expectEqual(live.refresh({ bestWave: 12, kills: 300, bossKills: 0 }).length, 0,
     "награда выдана дважды");
 

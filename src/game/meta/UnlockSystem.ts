@@ -20,8 +20,8 @@ import {
 } from "./achievements";
 import { loadCareerStats } from "./PlayerStats";
 
-/** Оружие и дрон, доступные без достижений. */
-const BASE_WEAPON = "cannon";
+/** Оружие и дрон, доступные без достижений. Награды за них не бывает. */
+const BASE_WEAPONS = new Set(["cannon", "laser"]);
 const BASE_DRONE: DroneId = "scout";
 
 /** Привести прогресс к целым неотрицательным числам. */
@@ -85,7 +85,7 @@ export class UnlockSystem {
 
   /** Открытые виды оружия арсенала. */
   weaponIds(): Set<string> {
-    const result = new Set<string>([BASE_WEAPON]);
+    const result = new Set(BASE_WEAPONS);
     for (const achievement of ACHIEVEMENTS) {
       if (achievement.reward.kind !== "weapon") continue;
       if (this.isMet(achievement)) result.add(achievement.reward.id);

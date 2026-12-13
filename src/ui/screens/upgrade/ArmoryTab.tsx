@@ -10,12 +10,11 @@ import {
 } from "../../../game/upgrades";
 import type { WeaponId, WeaponLoadout } from "../../../game/weapons/Weapon";
 import { evolutionStatsMaxed, weaponEvolution } from "../../../game/weapons/Evolutions";
-import type { ShipDef } from "../../../game/ships/ShipCatalog";
 import { useT } from "../../../i18n";
 import { achievementForReward } from "../../../game/meta/achievements";
 import { Icon } from "../../components/Icon";
 import {
-  armoryWeaponsFor,
+  ARMORY_WEAPONS,
   WEAPON_STATS,
   WEAPON_STAT_ROW_CLASS,
   gamepadFocusStyle,
@@ -37,12 +36,10 @@ export function ArmoryTab(props: {
   /** Купить эволюцию орудия: доступна только на максимуме всех линий. */
   onEvolve: (id: WeaponId) => void;
   focusedId?: string | null;
-  /** Корабль забега: его арсенал не показывает недоступное оружие. */
-  ship: ShipDef;
 }) {
   const t = useT();
   const { parts, infinite, loadout, weaponSlots, usedWeaponSlots } = props;
-  const weapons = armoryWeaponsFor(props.ship);
+  const weapons = ARMORY_WEAPONS;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -85,15 +82,9 @@ export function ArmoryTab(props: {
                         {t(weapon.titleKey)}
                       </span>
                       {owned ? (
-                        weapon.id === "cannon" ? (
-                          <span className="font-mono text-[9px] tracking-[0.15em] text-[#5ef2ff]">
-                            {t("upgrade.weapon.start")}
-                          </span>
-                        ) : (
-                          <span className="font-mono text-[9px] tracking-[0.15em] text-[#ffb84d]">
+                        <span className="font-mono text-[9px] tracking-[0.15em] text-[#ffb84d]">
                             {t("upgrade.weapon.owned")}
                           </span>
-                        )
                       ) : null}
                     </div>
                     <div className="text-[10px] text-[#6f86a8]">{t(weapon.descKey)}</div>
@@ -108,24 +99,24 @@ export function ArmoryTab(props: {
                   <button
                     onClick={() => props.onBuyWeapon(weapon.id)}
                     disabled={
-                      locked || noFreeSlots || (!infinite && parts < weaponCost(weapon.id))
+                      locked || noFreeSlots || (!infinite && parts < weaponCost())
                     }
                     title={
                       locked && achievement
                         ? t("upgrade.lockHint", { name: t(achievement.nameKey) })
                         : noFreeSlots
                           ? t("upgrade.weapon.noSlots")
-                          : !infinite && parts < weaponCost(weapon.id)
+                          : !infinite && parts < weaponCost()
                             ? t("upgrade.noParts")
                             : undefined
                     }
                     className={`clip-btn btn-buy btn-amber text-xs font-mono tracking-[0.15em] ${
-                      !locked && !noFreeSlots && (infinite || parts >= weaponCost(weapon.id))
+                      !locked && !noFreeSlots && (infinite || parts >= weaponCost())
                         ? "cursor-pointer"
                         : "cursor-not-allowed"
                     }`}
                   >
-                    {weaponCost(weapon.id)}
+                    {weaponCost()}
                   </button>
                 )}
               </div>

@@ -6,7 +6,8 @@
  * собирает метрики + снимки для проверки детерминизма.
  */
 
-import { defaultUpgrades, defaultWeaponLoadout } from "../upgrades";
+import { defaultUpgrades, startingWeaponLoadout } from "../upgrades";
+import { SHIP_CATALOG } from "../ships/ShipCatalog";
 import type { WeaponId } from "../weapons/Weapon";
 import type { RunSeed } from "../systems/UpgradeSystem";
 import { sampleBehavior, type BehaviorSample } from "../core/SessionRecord";
@@ -64,7 +65,7 @@ export interface ExecuteResult {
  */
 function scenarioRunSeed(scenario: Scenario): RunSeed {
   const upgrades = { ...defaultUpgrades(), ...(scenario.upgrades ?? {}) };
-  const weaponLoadout = defaultWeaponLoadout();
+  const weaponLoadout = startingWeaponLoadout(SHIP_CATALOG.vanguard);
   for (const [id, entry] of Object.entries(scenario.weapons ?? {})) {
     const target = weaponLoadout[id as WeaponId];
     if (!target) continue;

@@ -26,7 +26,7 @@ export const ru = {
       name: "ФРЕГАТ",
       desc:
         "Носитель оружия: на 20% меньше корпуса и на 15% медленнее, зато до 6 слотов оружия, " +
-        "5 слотов дронов. Лазер — единственное базовое орудие, пушка недоступна.",
+        "5 слотов дронов. Лазер — единственное базовое орудие; пушка покупается в мастерской.",
     },
   },
 };
@@ -55,7 +55,7 @@ export const en: typeof ru = {
       name: "FRIGATE",
       desc:
         "Weapon carrier: 20% less hull and 15% slower, but up to 6 weapon slots and 5 drone slots. " +
-        "The laser is its only base weapon; the cannon is unavailable.",
+        "The laser is its only base weapon; the cannon is bought in the workshop.",
     },
   },
 };

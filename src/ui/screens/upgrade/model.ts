@@ -42,7 +42,6 @@ import {
   type DroneStatKey,
 } from "../../../game/drones/Drone";
 import {
-  isWeaponAvailable,
   shipUpgradeMaxLevel,
   type ShipDef,
 } from "../../../game/ships/ShipCatalog";
@@ -109,11 +108,6 @@ export const ARMORY_WEAPONS: Array<{
         : undefined,
   };
 });
-
-/** Арсенал конкретного корабля: недоступное ему оружие скрыто. */
-export function armoryWeaponsFor(ship: ShipDef) {
-  return ARMORY_WEAPONS.filter((weapon) => isWeaponAvailable(ship, weapon.id));
-}
 
 /** Строки линий дрона. */
 export const DRONE_STATS: Array<{ stat: DroneStatKey; valueKey: TKey; descKey: TKey }> = [

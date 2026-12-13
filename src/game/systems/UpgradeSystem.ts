@@ -11,7 +11,7 @@
 import {
   applyUpgrades as applyUpgradesRaw,
   defaultUpgrades,
-  defaultWeaponLoadout,
+  startingWeaponLoadout,
   upgradeCost,
   weaponCost,
   weaponStatUpgradeCost,
@@ -39,8 +39,6 @@ import { Wallet } from "../economy/Wallet";
 import { copyDroneLoadout, copyWeaponLoadout } from "../loadout/snapshots";
 import {
   SHIP_CATALOG,
-  grantStartingWeapons,
-  isWeaponAvailable,
   shipUpgradeMaxLevel,
   type ShipDef,
   type ShipId,
@@ -60,7 +58,7 @@ import { DEFAULT_PARAMS, type PlayerParams } from "../balance/params/GameParams"
 
 export class UpgradeSystem {
   private _playerUpgrades: PlayerUpgrades = defaultUpgrades();
-  private _loadout: WeaponLoadout = defaultWeaponLoadout();
+  private _loadout: WeaponLoadout = startingWeaponLoadout(SHIP_CATALOG.vanguard);
   private readonly _droneSystem = new DroneSystem();
   private _appliedUpgrades!: AppliedUpgrades;
   /** Бонусы мета-талантов, применяемые поверх прокачки забега. */
@@ -75,6 +73,13 @@ export class UpgradeSystem {
   private _playerParams: PlayerParams = DEFAULT_PARAMS.player;
   /** Корабль забега: постоянные характеристики и стартовый арсенал. */
   private _ship: ShipDef = SHIP_CATALOG.vanguard;
+  /**
+   * Был ли набор взят из стартового набора корабля. Свежий набор при
+   * смене корабля приводится к стартовому набору нового корабля:
+   * фрегат показывает только лазер. Купленное/seed оружие помечается
+   * как явное и смену корабля переживает.
+   */
+  private _loadoutIsStarter = true;
   /** Детали забега: покупки идут только через кошелёк. */
   private readonly _parts = new Wallet();
 
@@ -114,7 +119,10 @@ export class UpgradeSystem {
   resetRun(seed?: RunSeed): void {
     if (seed?.shipId) this._ship = SHIP_CATALOG[seed.shipId];
     this._playerUpgrades = { ...defaultUpgrades(), ...(seed?.upgrades ?? {}) };
-    this._loadout = this.applyStartingWeapons(seed?.weaponLoadout);
+    this._loadoutIsStarter = !seed?.weaponLoadout;
+    this._loadout = seed?.weaponLoadout
+      ? copyWeaponLoadout(seed.weaponLoadout)
+      : startingWeaponLoadout(this._ship);
     this._droneSystem.setLoadout(seed?.droneLoadout ?? defaultDroneLoadout());
     this._parts.set(0);
     this.recompute();
@@ -127,7 +135,10 @@ export class UpgradeSystem {
   applyProfile(seed: RunSeed): void {
     if (seed.shipId) this._ship = SHIP_CATALOG[seed.shipId];
     this._playerUpgrades = { ...defaultUpgrades(), ...(seed.upgrades ?? {}) };
-    this._loadout = this.applyStartingWeapons(seed.weaponLoadout);
+    this._loadoutIsStarter = !seed.weaponLoadout;
+    this._loadout = seed.weaponLoadout
+      ? copyWeaponLoadout(seed.weaponLoadout)
+      : startingWeaponLoadout(this._ship);
     this._droneSystem.setLoadout(
       seed.droneLoadout ? copyDroneLoadout(seed.droneLoadout) : defaultDroneLoadout(),
     );
@@ -144,15 +155,6 @@ export class UpgradeSystem {
     };
   }
 
-  /**
-   * Арсенал на старте забега: копия seed'а (или базовый набор) плюс
-   * стартовое оружие корабля.
-   */
-  private applyStartingWeapons(seed?: WeaponLoadout): WeaponLoadout {
-    const loadout = seed ? copyWeaponLoadout(seed) : defaultWeaponLoadout();
-    return grantStartingWeapons(loadout, this._ship);
-  }
-
   /** Задать открытые достижениями виды оружия; null — все доступны. */
   setUnlockedWeapons(ids: ReadonlySet<string> | null): void {
     this._unlockedWeapons = ids;
@@ -163,7 +165,7 @@ export class UpgradeSystem {
     this._unlockedDrones = ids;
   }
 
-  /** Открыт ли вид оружия (без достижений — только пушка). */
+  /** Открыт ли вид оружия (без достижений — пушка и лазер). */
   isWeaponUnlocked(id: WeaponId): boolean {
     return this._unlockedWeapons === null || this._unlockedWeapons.has(id);
   }
@@ -186,12 +188,17 @@ export class UpgradeSystem {
   }
 
   /**
-   * Выбрать корабль. Стартовое оружие выдаётся сразу, потолок слотов
-   * пересчитывается: смена корабля не должна оставлять чужие лимиты.
+   * Выбрать корабль. На свежем стартовом наборе корабль показывает свой
+   * стартовый набор: фрегат — только лазер. Купленное оружие и оружие
+   * из явного seed/test profile смена корабля не трогает.
    */
   setShip(id: ShipId): void {
     this._ship = SHIP_CATALOG[id];
-    grantStartingWeapons(this._loadout, this._ship);
+    // На стартовом наборе корабль показывает своё стартовое оружие.
+    // Купленное оружие и оружие из явного seed/test profile не трогаем.
+    if (this._loadoutIsStarter) {
+      this._loadout = startingWeaponLoadout(this._ship);
+    }
     this.recompute();
   }
 
@@ -312,13 +319,13 @@ export class UpgradeSystem {
   purchaseWeapon(id: WeaponId): boolean {
     const entry = this._loadout[id];
     if (!entry || entry.owned) return false;
-    // Оружие, недоступное кораблю (пушка у фрегата), не продаётся.
-    if (!isWeaponAvailable(this._ship, id)) return false;
     // Закрытое достижением оружие не купить: сначала нужно выполнить условие.
     if (!this.isWeaponUnlocked(id)) return false;
     if (this.getUsedWeaponSlots() >= this.getApplied("weaponSlots")) return false;
-    if (!this._parts.spend(weaponCost(id))) return false;
+    if (!this._parts.spend(weaponCost())) return false;
     entry.owned = true;
+    // Купленное оружие больше не является частью стартового набора.
+    this._loadoutIsStarter = false;
     this.refresh();
     return true;
   }
